@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- PL: webový e-shop pro zákazníky. ASP.NET Core Minimal API (bez MVC a Razor) + statické HTML/JS ve wwwroot. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Drevovyroba.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Drevovyroba.Domain\Drevovyroba.Domain.csproj" />
+    <ProjectReference Include="..\Drevovyroba.Infrastructure\Drevovyroba.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

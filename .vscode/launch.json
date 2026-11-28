@@ -1,0 +1,51 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Web e-shop (SQL)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/Drevovyroba.Web/bin/Debug/net10.0/Drevovyroba.Web.dll",
+      "args": ["--storage", "sql"],
+      "cwd": "${workspaceFolder}/src/Drevovyroba.Web",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": "http://localhost:5080" },
+      "serverReadyAction": { "action": "openExternally", "pattern": "Now listening on: (http://\\S+)" }
+    },
+    {
+      "name": "Web e-shop (JSON)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/Drevovyroba.Web/bin/Debug/net10.0/Drevovyroba.Web.dll",
+      "args": ["--storage", "json"],
+      "cwd": "${workspaceFolder}/src/Drevovyroba.Web",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": "http://localhost:5080" },
+      "serverReadyAction": { "action": "openExternally", "pattern": "Now listening on: (http://\\S+)" }
+    },
+    {
+      "name": "Konzole (SQL)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/Drevovyroba.Console/bin/Debug/net10.0/Drevovyroba.Console.dll",
+      "args": ["--storage", "sql"],
+      "cwd": "${workspaceFolder}",
+      "console": "externalTerminal"
+    },
+    {
+      "name": "Konzole (JSON)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/Drevovyroba.Console/bin/Debug/net10.0/Drevovyroba.Console.dll",
+      "args": ["--storage", "json"],
+      "cwd": "${workspaceFolder}",
+      "console": "externalTerminal"
+    }
+  ],
+  "compounds": [
+    { "name": "Web + Konzole (SQL)", "configurations": ["Web e-shop (SQL)", "Konzole (SQL)"] },
+    { "name": "Web + Konzole (JSON)", "configurations": ["Web e-shop (JSON)", "Konzole (JSON)"] }
+  ]
+}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moje objednávky – Dřevovýroba</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header></header>
+<main>
+  <h1>Moje objednávky</h1>
+  <div id="msg"></div>
+  <table>
+    <thead><tr><th>Číslo</th><th>Vytvořeno</th><th>Stav</th><th>Termín dodání</th><th class="num">Cena</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="muted">Objednávku lze zrušit telefonicky na čísle 603 100 200.</p>
+</main>
+<footer></footer>
+<script src="js/app.js"></script>
+<script>
+  // UC-02 Zobrazení stavu objednávky (seznam)
+  renderHeader('orders').then(async () => {
+    if (!requireLogin()) return;
+    const orders = await Api.get('/api/orders/my');
+    document.getElementById('rows').innerHTML = orders.map(o => `
+      <tr><td><a href="objednavka.html?id=${o.id}">${esc(o.number)}</a></td><td>${fmt.dateTime(o.createdAt)}</td>
+      <td><span class="status ${o.atRisk ? 'risk' : ''}">${esc(o.statusText)}</span></td>
+      <td>${o.atRisk ? '<strong style="color:#c62828">Termín se upřesňuje</strong>' : fmt.date(o.estimatedDelivery)}</td>
+      <td class="num">${fmt.czk(o.totalPrice)}</td></tr>`).join('') || '<tr><td colspan="5">Zatím žádné objednávky.</td></tr>';
+  }).catch(e => showMessage(document.getElementById('msg'), e.message));
+</script>
+</body>
+</html>

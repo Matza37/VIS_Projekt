@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Katalog – Dřevovýroba</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header></header>
+<main>
+  <h1>Katalog paliv</h1>
+  <p class="muted">Polínka, brikety a pelety z vlastní výroby. Rozvoz do 100 km, doprava zdarma do 10 km.</p>
+  <form class="filters" id="filters">
+    <label>Hledat <input name="search" placeholder="např. buk"></label>
+    <label>Typ <select name="type"><option value="">vše</option><option value="Logs">Polínka</option><option value="Briquettes">Brikety</option><option value="Pellets">Pelety</option></select></label>
+    <label>Materiál <select name="material"><option value="">vše</option><option>Dub</option><option>Buk</option><option>Smrk</option></select></label>
+    <label>Cena od <input name="priceFrom" type="number" min="0" style="width:100px"></label>
+    <label>Cena do <input name="priceTo" type="number" min="0" style="width:100px"></label>
+    <button>Filtrovat</button>
+  </form>
+  <div id="msg"></div>
+  <div class="grid" id="products"></div>
+</main>
+<footer></footer>
+<script src="js/app.js"></script>
+<script>
+  // UC-28 Prohlížení katalogu a správa košíku
+  let products = [];
+  async function load() {
+    const params = new URLSearchParams([...new FormData(document.getElementById('filters'))].filter(([, v]) => v));
+    products = await Api.get('/api/products?' + params);
+    document.getElementById('products').innerHTML = products.map(p => `
+      <div class="card">
+        <div class="muted">${esc(p.typeText)} · ${esc(p.materials.join(', '))}</div>
+        <h3>${esc(p.name)}</h3>
+        <p class="muted">${esc(p.description || '')}</p>
+        <div class="price">${fmt.czk(p.price)} <span class="muted">/ ${esc(p.saleUnit)}</span></div>
+        <p class="${p.inStock ? 'stock-ok' : 'stock-no'}">${p.inStock ? `Skladem (${p.availableUnits} j.)` : 'Na objednávku – vyrobíme'}</p>
+        <div style="display:flex;gap:8px"><input type="number" min="1" value="1" id="q${p.id}" style="width:80px"><button onclick="add(${p.id})">Do košíku</button></div>
+      </div>`).join('') || '<p>Nic nenalezeno.</p>';
+  }
+  function add(id) {
+    const qty = parseInt(document.getElementById('q' + id).value, 10);
+    if (!(qty > 0)) return showMessage(document.getElementById('msg'), 'Zadejte kladné množství.');
+    const p = products.find(x => x.id === id);
+    Cart.add(p, qty);
+    showMessage(document.getElementById('msg'), `${p.name} (${qty}×) přidáno do košíku.`, 'ok');
+  }
+  document.getElementById('filters').onsubmit = e => { e.preventDefault(); load(); };
+  renderHeader('catalog').then(load);
+</script>
+</body>
+</html>

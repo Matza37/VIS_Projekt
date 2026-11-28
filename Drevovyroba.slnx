@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Drevovyroba.Console/Drevovyroba.Console.csproj" />
+    <Project Path="src/Drevovyroba.Data.Json/Drevovyroba.Data.Json.csproj" />
+    <Project Path="src/Drevovyroba.Data.Sql/Drevovyroba.Data.Sql.csproj" />
+    <Project Path="src/Drevovyroba.Domain/Drevovyroba.Domain.csproj" />
+    <Project Path="src/Drevovyroba.Infrastructure/Drevovyroba.Infrastructure.csproj" />
+    <Project Path="src/Drevovyroba.Web/Drevovyroba.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Drevovyroba.Tests/Drevovyroba.Tests.csproj" />
+  </Folder>
+</Solution>

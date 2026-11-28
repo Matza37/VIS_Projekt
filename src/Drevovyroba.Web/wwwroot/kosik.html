@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Košík – Dřevovýroba</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header></header>
+<main>
+  <h1>Košík</h1>
+  <div id="msg"></div>
+  <table>
+    <thead><tr><th>Výrobek</th><th>Množství</th><th>Délka polen</th><th>Balení</th><th class="num">Cena</th><th class="num">Hmotnost</th><th></th></tr></thead>
+    <tbody id="items"></tbody>
+  </table>
+  <div class="summary"><span id="weight"></span><span class="total" id="total"></span></div>
+
+  <h2>Adresa dodání</h2>
+  <form id="order" class="form-grid">
+    <label>Ulice a č. p. <input name="street" required maxlength="100"></label>
+    <label>Obec <input name="city" required maxlength="60"></label>
+    <label>PSČ <input name="zip" required pattern="\d{3} ?\d{2}" placeholder="70200"></label>
+    <label>Telefon <input name="phone" required pattern="\+?[0-9 ]{9,16}"></label>
+    <label>Max. vlhkost dřeva % (nepovinné) <input name="moisture" type="number" min="10" max="30"></label>
+    <label>Poznámka k vykládce <input name="unloadingNote" maxlength="200" placeholder="např. složit u garáže"></label>
+    <label style="grid-column: 1 / -1">Poznámka k objednávce <textarea name="note" maxlength="500" rows="2"></textarea></label>
+  </form>
+  <div class="actions">
+    <a class="btn secondary" href="index.html">Pokračovat v nákupu</a>
+    <button id="quote">Spočítat termín a cenu</button>
+  </div>
+</main>
+<footer></footer>
+<script src="js/app.js"></script>
+<script>
+  // Podmínky UC-01: přihlášení (UC-27), aspoň 1 položka, adresa a telefon
+  const msg = document.getElementById('msg');
+  function render() {
+    const items = Cart.items();
+    document.getElementById('items').innerHTML = items.map((i, idx) => `
+      <tr>
+        <td>${esc(i.name)}<div class="muted">${esc(i.saleUnit)}</div></td>
+        <td><input type="number" min="1" value="${i.quantity}" style="width:80px" onchange="update(${idx}, 'quantity', parseInt(this.value,10))"></td>
+        <td>${i.type === 'Logs' ? `<select onchange="update(${idx}, 'logLengthCm', parseInt(this.value,10))">${[25,33,50].map(l => `<option ${l===i.logLengthCm?'selected':''}>${l}</option>`).join('')}</select> cm` : '–'}</td>
+        <td><select onchange="update(${idx}, 'packaging', this.value)">${[['Volne','volně'],['Pytle','pytle'],['Paleta','paleta']].map(([v,t]) => `<option value="${v}" ${v===i.packaging?'selected':''}>${t}</option>`).join('')}</select></td>
+        <td class="num">${fmt.czk(i.price * i.quantity)}</td>
+        <td class="num">${fmt.kg(i.unitWeightKg * i.quantity)}</td>
+        <td><button class="secondary" onclick="removeItem(${idx})">✕</button></td>
+      </tr>`).join('') || '<tr><td colspan="7">Košík je prázdný.</td></tr>';
+    document.getElementById('total').textContent = 'Zboží ' + fmt.czk(items.reduce((s, i) => s + i.price * i.quantity, 0));
+    document.getElementById('weight').textContent = 'Hmotnost ' + fmt.kg(items.reduce((s, i) => s + i.unitWeightKg * i.quantity, 0));
+  }
+  function update(idx, field, value) { const items = Cart.items(); if (field === 'quantity' && !(value > 0)) value = 1; items[idx][field] = value; Cart.save(items); render(); }
+  function removeItem(idx) { const items = Cart.items(); items.splice(idx, 1); Cart.save(items); render(); }
+
+  document.getElementById('quote').onclick = async () => {
+    const form = document.getElementById('order');
+    if (!requireLogin()) return;
+    if (Cart.items().length === 0) return showMessage(msg, 'Košík je prázdný.');
+    if (!form.reportValidity()) return;
+    const f = Object.fromEntries(new FormData(form));
+    sessionStorage.setItem('address', JSON.stringify(f));
+    const moisture = f.moisture ? parseInt(f.moisture, 10) : null;
+    const request = {
+      items: Cart.items().map(i => ({ productId: i.productId, quantity: i.quantity, logLengthCm: i.type === 'Logs' ? i.logLengthCm : null,
+        maxSplitWidthCm: i.type === 'Logs' ? 15 : null, packaging: i.packaging, maxMoisturePercent: moisture, unloadingNote: f.unloadingNote || null })),
+      street: f.street, city: f.city, zip: f.zip.replace(' ', ''), phone: f.phone, note: f.note || null
+    };
+    try {
+      const quote = await Api.post('/api/orders/quote', request);   // UC-01 kroky 1–4
+      sessionStorage.setItem('quote', JSON.stringify(quote));
+      location.href = 'rekapitulace.html';
+    } catch (e) { showMessage(msg, e.message); }
+  };
+
+  renderHeader('cart').then(async user => {
+    render();
+    if (qs('cancelled')) showMessage(msg, 'Objednávka nebyla odeslána. Košík zůstal zachován.', 'info');
+    const saved = JSON.parse(sessionStorage.getItem('address') || 'null');
+    const form = document.getElementById('order');
+    if (saved) Object.entries(saved).forEach(([k, v]) => form.elements[k] && (form.elements[k].value = v));
+    else if (user) {
+      const p = await Api.get('/api/profile');
+      form.street.value = p.street || ''; form.city.value = p.city || ''; form.zip.value = p.zip || ''; form.phone.value = p.phone || '';
+    }
+  });
+</script>
+</body>
+</html>

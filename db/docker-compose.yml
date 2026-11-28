@@ -1,0 +1,18 @@
+# PostgreSQL 16 pro IS Dřevovýroba.  Spuštění:  docker compose -f db/docker-compose.yml up -d
+# Schéma a demo data vytvoří aplikace sama při prvním spuštění.
+services:
+  postgres:
+    image: postgres:16
+    container_name: drevovyroba-db
+    environment:
+      POSTGRES_DB: drevovyroba
+      POSTGRES_USER: drevovyroba
+      POSTGRES_PASSWORD: drevovyroba
+    ports:
+      - "5432:5432"
+    volumes:
+      - drevovyroba-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  drevovyroba-data:

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Profil – Dřevovýroba</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header></header>
+<main style="max-width:720px">
+  <h1>Můj profil</h1>
+  <div id="msg"></div>
+  <form id="profile" class="card form-grid">
+    <label>Jméno <input name="firstName" required maxlength="50"></label>
+    <label>Příjmení <input name="lastName" required maxlength="50"></label>
+    <label>E-mail <input name="email" disabled></label>
+    <label>Telefon <input name="phone" pattern="\+?[0-9 ]{9,16}"></label>
+    <label>Ulice a č. p. <input name="street" maxlength="100"></label>
+    <label>Obec <input name="city" maxlength="60"></label>
+    <label>PSČ <input name="zip" pattern="\d{3} ?\d{2}"></label>
+    <div style="grid-column:1/-1"><button>Uložit</button></div>
+  </form>
+</main>
+<footer></footer>
+<script src="js/app.js"></script>
+<script>
+  // UC-03 Správa profilu zákazníka
+  const form = document.getElementById('profile');
+  renderHeader('profile').then(async () => {
+    if (!requireLogin()) return;
+    const p = await Api.get('/api/profile');
+    Object.entries(p).forEach(([k, v]) => form.elements[k] && (form.elements[k].value = v ?? ''));
+  });
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    for (const k of ['phone', 'street', 'city', 'zip']) if (!d[k]) d[k] = null;
+    if (d.zip) d.zip = d.zip.replace(' ', '');
+    d.email = form.elements.email.value;
+    try { const r = await Api.put('/api/profile', d); showMessage(document.getElementById('msg'), r.message, 'ok'); }
+    catch (err) { showMessage(document.getElementById('msg'), err.message); }
+  };
+</script>
+</body>
+</html>
