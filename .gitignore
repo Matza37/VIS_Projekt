@@ -1,0 +1,17 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Data a logy vznikají za běhu
+data/json/*.json
+data/json/*.tmp
+data/json/.lock
+logs/
+
+# Publikovaná verze
+publish/
+*.zip
