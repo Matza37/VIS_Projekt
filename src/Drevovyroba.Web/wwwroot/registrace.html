@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Registrace – Dřevovýroba</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header></header>
+<main style="max-width:720px">
+  <h1>Registrace zákazníka</h1>
+  <div id="msg"></div>
+  <form id="reg" class="card form-grid">
+    <label>Jméno <input name="firstName" required maxlength="50"></label>
+    <label>Příjmení <input name="lastName" required maxlength="50"></label>
+    <label>E-mail (přihlašovací jméno) <input name="email" type="email" required maxlength="100"></label>
+    <label>Telefon <input name="phone" pattern="\+?[0-9 ]{9,16}"></label>
+    <label>Ulice a č. p. <input name="street" maxlength="100"></label>
+    <label>Obec <input name="city" maxlength="60"></label>
+    <label>PSČ <input name="zip" pattern="\d{3} ?\d{2}"></label>
+    <label>Heslo (min. 8 znaků) <input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+    <div style="grid-column:1/-1"><button>Zaregistrovat</button></div>
+  </form>
+</main>
+<footer></footer>
+<script src="js/app.js"></script>
+<script>
+  renderHeader('');
+  document.getElementById('reg').onsubmit = async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    for (const k of ['phone', 'street', 'city', 'zip']) if (!d[k]) d[k] = null;
+    if (d.zip) d.zip = d.zip.replace(' ', '');
+    try { await Api.post('/api/auth/register', d); location.href = 'index.html'; }
+    catch (err) { showMessage(document.getElementById('msg'), err.message); }
+  };
+</script>
+</body>
+</html>

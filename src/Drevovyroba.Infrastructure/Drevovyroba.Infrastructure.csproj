@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Drevovyroba.Domain\Drevovyroba.Domain.csproj" />
+    <ProjectReference Include="..\Drevovyroba.Data.Sql\Drevovyroba.Data.Sql.csproj" />
+    <ProjectReference Include="..\Drevovyroba.Data.Json\Drevovyroba.Data.Json.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

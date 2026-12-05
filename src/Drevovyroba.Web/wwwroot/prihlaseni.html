@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Přihlášení – Dřevovýroba</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header></header>
+<main style="max-width:420px">
+  <h1>Přihlášení</h1>
+  <div id="msg"></div>
+  <form id="login" class="card" style="display:flex;flex-direction:column;gap:12px">
+    <label>E-mail <input name="login" type="email" required autocomplete="username"></label>
+    <label>Heslo <input name="password" type="password" required autocomplete="current-password"></label>
+    <button>Přihlásit</button>
+    <p class="muted">Nemáte účet? <a href="registrace.html">Zaregistrujte se</a>.<br>Demo: novak@example.cz / Heslo123!</p>
+  </form>
+</main>
+<footer></footer>
+<script src="js/app.js"></script>
+<script>
+  renderHeader('');
+  document.getElementById('login').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      await Api.post('/api/auth/login', Object.fromEntries(new FormData(e.target)));
+      location.href = qs('next') || 'index.html';
+    } catch (err) { showMessage(document.getElementById('msg'), err.message); }
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Objednávka – Dřevovýroba</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header></header>
+<main>
+  <div id="msg"></div>
+  <div id="content"></div>
+</main>
+<footer></footer>
+<script src="js/app.js"></script>
+<script>
+  renderHeader('orders').then(async () => {
+    if (!requireLogin()) return;
+    try {
+      const d = await Api.get('/api/orders/' + encodeURIComponent(qs('id')));
+      const s = d.summary;
+      document.getElementById('content').innerHTML = `
+        <h1>Objednávka ${esc(s.number)}</h1>
+        <div class="card" style="margin-bottom:16px">
+          <p>Stav: <span class="status ${s.atRisk ? 'risk' : ''}">${esc(s.statusText)}</span> ·
+             Termín dodání: <strong ${s.atRisk ? 'style="color:#c62828"' : ''}>${s.atRisk ? esc(d.deliveryText) : fmt.date(s.estimatedDelivery)}</strong></p>
+          <p class="muted">Adresa: ${esc(d.deliveryAddress)} · telefon ${esc(d.contactPhone)}${d.note ? ' · ' + esc(d.note) : ''}</p>
+        </div>
+        <table>
+          <thead><tr><th>Výrobek</th><th>Množství</th><th>Konfigurace</th><th class="num">Hmotnost</th><th class="num">Cena</th></tr></thead>
+          <tbody>${d.items.map(i => `<tr><td>${esc(i.productName)}</td><td>${i.quantity}× ${esc(i.saleUnit)}</td><td class="muted">${esc(i.configuration || '')}</td>
+            <td class="num">${fmt.kg(i.weightKg)}</td><td class="num">${fmt.czk(i.subtotal)}</td></tr>`).join('')}</tbody>
+        </table>
+        <div class="summary"><span>Zboží ${fmt.czk(d.goodsPrice)}</span><span>Sleva −${fmt.czk(d.discount)}</span><span>Doprava ${fmt.czk(d.shippingPrice)}</span>
+          <span class="total">Celkem ${fmt.czk(s.totalPrice)}</span></div>
+        <h2>Zprávy k objednávce</h2>
+        ${d.messages.length ? `<table><tbody>${d.messages.map(m => `<tr><td style="width:140px">${fmt.dateTime(m.sentAt)}</td><td style="width:70px">${esc(m.channel)}</td><td>${esc(m.text)}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="muted">Žádné zprávy.</p>'}`;
+    } catch (e) { showMessage(document.getElementById('msg'), e.status === 403 ? 'Tato objednávka vám nepatří.' : e.message); }
+  });
+</script>
+</body>
+</html>

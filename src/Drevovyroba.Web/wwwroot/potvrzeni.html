@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Objednávka přijata – Dřevovýroba</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header></header>
+<main>
+  <div class="card" id="content"></div>
+</main>
+<footer></footer>
+<script src="js/app.js"></script>
+<script>
+  renderHeader('orders').then(() => {
+    const p = JSON.parse(sessionStorage.getItem('placed') || 'null');
+    if (!p) { location.href = 'objednavky.html'; return; }
+    document.getElementById('content').innerHTML = `
+      <h1>Děkujeme, objednávka byla přijata</h1>
+      <p style="font-size:1.2rem">Číslo objednávky: <strong>${esc(p.number)}</strong></p>
+      <p>Stav: <span class="status">${esc(p.statusText)}</span> · předpokládaný termín dodání <strong>${fmt.date(p.estimatedDelivery)}</strong> · celkem <strong>${fmt.czk(p.totalPrice)}</strong></p>
+      <p class="muted">O případných změnách termínu vás budeme informovat SMS nebo e-mailem.</p>
+      <div class="actions" style="justify-content:flex-start"><a class="btn" href="objednavka.html?id=${p.orderId}">Detail objednávky</a><a class="btn secondary" href="index.html">Zpět do katalogu</a></div>`;
+  });
+</script>
+</body>
+</html>
