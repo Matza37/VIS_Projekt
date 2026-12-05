@@ -8,7 +8,7 @@ Informační systém pro malou dřevovýrobu (brikety, pelety, polínka): příj
 
 Kód je v angličtině, komentáře, UI a dokumentace česky.
 
-Stručný návod ke spuštění/ukončení a přehled, kde a kdy se zapisují data: [navod.txt](navod.txt).
+Stručný návod ke spuštění/ukončení a přehled, kde a kdy se zapisují data: [navod.txt](navod.txt). Studijní dokumentace (každý soubor, vzory, odpovědi na otázky z návrhu): [docs/dokumentace.md](docs/dokumentace.md).
 
 ---
 
@@ -73,7 +73,7 @@ Ve VS Code lze totéž spustit přes **Run and Debug** (F5): připravené konfig
 | `--data cesta`, `--logs cesta`, `--connection "..."` | vlastní složka JSON dat, logů, connection string |
 
 Příklad bez Dockeru: `dotnet run --project src/Drevovyroba.Console -- --storage json`.
-Úložiště lze přepnout i za běhu v konzoli v menu **Diagnostika**.
+Úložiště se volí při spuštění aplikace; aktivní úložiště ukazuje hlavička konzole i stránka `/api/info`.
 
 ## 5. Demo účty
 
