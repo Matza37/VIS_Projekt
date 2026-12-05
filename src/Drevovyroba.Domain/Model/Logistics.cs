@@ -3,10 +3,6 @@ using Drevovyroba.Domain.Scheduling;
 
 namespace Drevovyroba.Domain.Model;
 
-/// <summary>
-/// Úkol jízdy – abstraktní předek rozvozu a vyzvednutí surovin
-/// (v DB Single Table Inheritance: route_tasks.task_type = 'D' / 'P').
-/// </summary>
 public abstract class RouteTask : BaseEntity
 {
     public int Sequence { get; internal set; }
@@ -48,7 +44,6 @@ public abstract class RouteTask : BaseEntity
     }
 }
 
-/// <summary>Rozvoz objednávky zákazníkovi.</summary>
 public class DeliveryTask : RouteTask
 {
     public Order Order { get; internal set; } = null!;
@@ -62,7 +57,6 @@ public class DeliveryTask : RouteTask
         $"Rozvoz {Order.Number} – {Order.Customer.DisplayName}, {Order.DeliveryAddress} ({Kg.Format(WeightKg)})";
 }
 
-/// <summary>Naložené množství jedné suroviny u dodavatele.</summary>
 public sealed class PickupTaskLine
 {
     public int Id { get; internal set; }
@@ -76,7 +70,6 @@ public sealed class PickupTaskLine
     public decimal Shortage => LoadedKg is { } l ? Math.Max(0, OrderedKg - l) : 0;
 }
 
-/// <summary>Vyzvednutí surovin u dodavatele.</summary>
 public class PickupTask : RouteTask
 {
     public SupplyRequest SupplyRequest { get; internal set; } = null!;
@@ -97,7 +90,6 @@ public class PickupTask : RouteTask
     public override string Describe() =>
         $"Naložit suroviny – {SupplyRequest.Supplier.Name} ({string.Join(", ", LineList.Select(l => $"{l.RawMaterial.Name} {Kg.Format(l.OrderedKg)}"))})";
 
-    /// <summary>UC-17 krok 4 / alt. 3.2–3.3: potvrzení skutečně naloženého množství (klíč = Id suroviny).</summary>
     public void ConfirmLoaded(IReadOnlyDictionary<int, decimal> loadedByMaterialId)
     {
         if (Status != RouteTaskStatus.Planovano) throw new DomainException("Naložení lze potvrdit jen u plánovaného úkolu.");
@@ -119,7 +111,6 @@ public class PickupTask : RouteTask
         throw new DomainException("Vyzvednutí přejde do stavu „Na cestě“ až potvrzením naložení.");
 }
 
-/// <summary>Výsledek nahlášení zpoždění (UC-19).</summary>
 public sealed record DelayResult(
     IReadOnlyList<(RouteTask Task, DateTime OldTime, DateTime NewTime)> Shifted,
     IReadOnlyList<RouteTask> Overflow)
@@ -127,7 +118,6 @@ public sealed record DelayResult(
     public bool HasOverflow => Overflow.Count > 0;
 }
 
-/// <summary>Denní plán jízd jednoho řidiče.</summary>
 public class DailyRoute : BaseEntity
 {
     public const int MaxDelayMinutes = 600;
@@ -161,7 +151,6 @@ public class DailyRoute : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>Zahájení trasy: rozvozy a jejich objednávky přejdou do stavu „Na cestě“.</summary>
     public void Start()
     {
         if (Status != RouteStatus.Planovano) throw new DomainException($"Trasu nelze zahájit (stav: {Status.Text()}).");
@@ -174,7 +163,6 @@ public class DailyRoute : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>UC-19 krok 3–4: posune časy nedokončených zastávek a vrátí ty, které překročí pracovní dobu.</summary>
     public DelayResult ApplyDelay(int minutes, WorkingHours workingHours)
     {
         if (Status != RouteStatus.Probiha) throw new DomainException("Zpoždění lze nahlásit jen u probíhající trasy.");
@@ -196,14 +184,12 @@ public class DailyRoute : BaseEntity
         return new DelayResult(shifted, overflow);
     }
 
-    /// <summary>UC-19 alt. 4.3–4.4: odebere zastávku z dnešní trasy (stav „Přesunuto“).</summary>
     public void Remove(RouteTask task, DateOnly postponeTo)
     {
         task.Postpone(postponeTo);
         Recalculate();
     }
 
-    /// <summary>Přečísluje nedokončené zastávky za dokončenými.</summary>
     public void Recalculate()
     {
         var seq = 1;
@@ -212,7 +198,6 @@ public class DailyRoute : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>Trasa se dokončí, když už nemá žádnou nedokončenou zastávku.</summary>
     public bool TryComplete()
     {
         if (Status != RouteStatus.Probiha || TaskList.Any(t => t.IsPending)) return false;

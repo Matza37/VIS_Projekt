@@ -3,7 +3,6 @@ using Drevovyroba.Domain.Persistence;
 
 namespace Drevovyroba.Data.Sql;
 
-/// <summary>Konkrétní továrna (Abstract Factory) pro úložiště PostgreSQL.</summary>
 public sealed class SqlDataStoreFactory : IDataStoreFactory
 {
     private readonly DbConnectionFactory _connections;

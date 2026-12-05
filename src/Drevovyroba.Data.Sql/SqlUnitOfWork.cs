@@ -7,7 +7,6 @@ using Npgsql;
 
 namespace Drevovyroba.Data.Sql;
 
-/// <summary>Identity Map – v rámci jedné Unit of Work je každý záznam načten jen jednou (jedna instance).</summary>
 public sealed class IdentityMap
 {
     private readonly Dictionary<(Type, int), object> _map = new();
@@ -23,13 +22,11 @@ public sealed class IdentityMap
     public int Count => _map.Count;
 }
 
-/// <summary>Společné rozhraní mapperů pro Unit of Work.</summary>
 internal interface ISqlMapper
 {
     IEnumerable<TableRow> ToRowsUntyped(BaseEntity entity);
 }
 
-/// <summary>Unit of Work nad PostgreSQL: jedna transakce, sledování změn porovnáním se stavem při načtení.</summary>
 public sealed class SqlUnitOfWork : IUnitOfWork
 {
     private readonly NpgsqlConnection _connection;
@@ -93,8 +90,6 @@ public sealed class SqlUnitOfWork : IUnitOfWork
         return mapper;
     }
 
-    // ---------- přístup k DB (parametrizované příkazy) ----------
-
     internal NpgsqlCommand CreateCommand(string sql, IEnumerable<NpgsqlParameter> parameters)
     {
         var cmd = new NpgsqlCommand(sql, _connection, _transaction);
@@ -103,7 +98,6 @@ public sealed class SqlUnitOfWork : IUnitOfWork
         return cmd;
     }
 
-    /// <summary>Načte všechny řádky do paměti (reader se hned zavře – Npgsql nepodporuje více otevřených readerů).</summary>
     internal List<Row> Query(string sql, params NpgsqlParameter[] parameters)
     {
         using var cmd = CreateCommand(sql, parameters);
@@ -129,8 +123,6 @@ public sealed class SqlUnitOfWork : IUnitOfWork
         using var cmd = CreateCommand(sql, parameters);
         return cmd.ExecuteNonQuery();
     }
-
-    // ---------- Unit of Work ----------
 
     internal void TrackLoaded(ISqlMapper mapper, BaseEntity entity) =>
         _loaded.Add(new Tracked(mapper, entity, Snapshot(mapper, entity)));
@@ -177,12 +169,10 @@ public sealed class SqlUnitOfWork : IUnitOfWork
         var changes = new List<string>();
         try
         {
-            // 1) nové entity (v pořadí registrace – předek před potomky, cizí klíče se dopočítají)
             foreach (var (mapper, entity) in _new)
                 foreach (var row in mapper.ToRowsUntyped(entity))
                     changes.Add(Insert(row));
 
-            // 2) změněné entity – porovnání se snímkem při načtení
             foreach (var t in _loaded.Where(t => !_removed.Contains(t.Entity)))
             {
                 var current = t.Mapper.ToRowsUntyped(t.Entity).Where(r => !r.InsertOnly).ToList();
@@ -200,7 +190,6 @@ public sealed class SqlUnitOfWork : IUnitOfWork
                 }
             }
 
-            // 3) odebrané entity
             foreach (var e in _removed)
             {
                 var rows = MapperFor(e).ToRowsUntyped(e).Reverse();
@@ -259,7 +248,7 @@ public sealed class SqlUnitOfWork : IUnitOfWork
 
     public void Rollback()
     {
-        try { _transaction?.Rollback(); } catch { /* spojení už může být zavřené */ }
+        try { _transaction?.Rollback(); } catch { }
         _transaction = null;
     }
 

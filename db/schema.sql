@@ -1,7 +1,3 @@
--- IS Dřevovýroba – databázové schéma (PostgreSQL 16)
--- Vytváří ho aplikace při prvním spuštění (nebo menu Diagnostika → Obnovit demo data).
--- Časy jsou uloženy jako lokální čas (timestamp bez časové zóny).
-
 CREATE TABLE user_accounts (
   id            serial PRIMARY KEY,
   login         varchar(100) UNIQUE,
@@ -12,7 +8,6 @@ CREATE TABLE user_accounts (
   updated_at    timestamp NOT NULL
 );
 
--- Class Table Inheritance: customers / employees sdílejí id s user_accounts
 CREATE TABLE customers (
   id         int PRIMARY KEY REFERENCES user_accounts(id),
   first_name varchar(50) NOT NULL,
@@ -72,7 +67,6 @@ CREATE TABLE products (
   updated_at     timestamp NOT NULL
 );
 
--- Association Table Mapping: receptura (M:N výrobek – surovina)
 CREATE TABLE product_materials (
   product_id      int REFERENCES products(id),
   raw_material_id int REFERENCES raw_materials(id),
@@ -102,7 +96,6 @@ CREATE TABLE orders (
   updated_at             timestamp NOT NULL
 );
 
--- Dependent Mapping; log_* = Embedded Value LogDimensions; delivery_configuration = Serialized LOB
 CREATE TABLE order_items (
   id                     serial PRIMARY KEY,
   order_id               int NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -178,7 +171,6 @@ CREATE TABLE daily_routes (
   UNIQUE (route_date, driver_id)
 );
 
--- Single Table Inheritance: task_type 'D' = DeliveryTask, 'P' = PickupTask
 CREATE TABLE route_tasks (
   id                serial PRIMARY KEY,
   daily_route_id    int REFERENCES daily_routes(id) ON DELETE CASCADE,

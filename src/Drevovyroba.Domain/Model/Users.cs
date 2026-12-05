@@ -2,10 +2,6 @@ using Drevovyroba.Domain.Common;
 
 namespace Drevovyroba.Domain.Model;
 
-/// <summary>
-/// Uživatelský účet – předek zákazníka a zaměstnance
-/// (v DB Class Table Inheritance: user_accounts + customers / employees).
-/// </summary>
 public abstract class UserAccount : BaseEntity
 {
     public string? Login { get; internal set; }
@@ -16,7 +12,6 @@ public abstract class UserAccount : BaseEntity
     public bool HasAccount => Login is not null && PasswordHash is not null;
     public abstract string DisplayName { get; }
 
-    /// <summary>Vlastník smí vše, ostatní jen svou roli.</summary>
     public bool HasRole(Role role) => Role == role || Role == Role.Owner;
 
     internal void SetCredentials(string login, string hash, string salt)
@@ -51,14 +46,12 @@ public class Customer : UserAccount
         Address = address;
     }
 
-    /// <summary>UC-26: doplnění účtu (i neregistrovanému zákazníkovi se stejným e-mailem).</summary>
     public void Register(string passwordHash, string passwordSalt)
     {
         if (IsRegistered) throw new DomainException("Účet s tímto e-mailem již existuje.");
         SetCredentials(Email, passwordHash, passwordSalt);
     }
 
-    /// <summary>UC-03: úprava jména, telefonu a adresy.</summary>
     public void UpdateProfile(string firstName, string lastName, string? phone, Address? address)
     {
         SetName(firstName, lastName);
@@ -105,7 +98,6 @@ public class Employee : UserAccount
         Role = role;
     }
 
-    /// <summary>UC-04: přidělení přihlašovacích údajů zaměstnanci.</summary>
     public void AssignAccount(string login, string passwordHash, string passwordSalt)
     {
         if (string.IsNullOrWhiteSpace(login)) throw new DomainException("Login je povinný.");

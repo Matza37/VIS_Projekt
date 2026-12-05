@@ -65,7 +65,6 @@ internal sealed class SqlAuditLogMapper(SqlUnitOfWork uow) : SqlMapperBase<Audit
         : FindSql($"{SelectSql} WHERE entity = @e ORDER BY id DESC LIMIT @n", P("e", entity), P("n", count));
 }
 
-/// <summary>Číselné řady dokladů – atomická inkrementace v rámci transakce Unit of Work.</summary>
 internal sealed class SqlSequenceGateway(SqlUnitOfWork uow) : ISequenceRepository
 {
     public int Next(string name, int year) => Convert.ToInt32(uow.Scalar(

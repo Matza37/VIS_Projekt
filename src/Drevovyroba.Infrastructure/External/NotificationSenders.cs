@@ -5,7 +5,6 @@ using Drevovyroba.Domain.External;
 
 namespace Drevovyroba.Infrastructure.External;
 
-/// <summary>Service Stub SMS/E-mail brány – zprávu jen zapíše do technického logu a do paměti.</summary>
 public sealed class NotificationSenderStub(IAppLogger logger) : INotificationSender
 {
     public static readonly ConcurrentQueue<string> Sent = new();
@@ -20,7 +19,6 @@ public sealed class NotificationSenderStub(IAppLogger logger) : INotificationSen
     }
 }
 
-/// <summary>Simulované externí SMS/e-mail API (přijímá vlastní JSON formát).</summary>
 public sealed class FakeSmsApi
 {
     private int _id;
@@ -32,7 +30,6 @@ public sealed class FakeSmsApi
     }
 }
 
-/// <summary>Mapper – doménová zpráva ↔ formát externí SMS brány.</summary>
 public static class MessageMapper
 {
     public static string ToPayload(Channel channel, string recipient, string text) =>
@@ -45,7 +42,6 @@ public static class MessageMapper
     }
 }
 
-/// <summary>Gateway – odeslání zprávy přes externí SMS/E-mail bránu.</summary>
 public sealed class SmsEmailGateway(FakeSmsApi api, IAppLogger logger) : INotificationSender
 {
     public string Mode => "GATEWAY";
@@ -59,7 +55,6 @@ public sealed class SmsEmailGateway(FakeSmsApi api, IAppLogger logger) : INotifi
     }
 }
 
-/// <summary>Přepínač STUB / GATEWAY pro obě externí služby (menu Diagnostika).</summary>
 public sealed class ExternalServices(IAppLogger logger, bool useGateway) : IDistanceService, INotificationSender
 {
     private readonly IDistanceService _distanceStub = new DistanceServiceStub();

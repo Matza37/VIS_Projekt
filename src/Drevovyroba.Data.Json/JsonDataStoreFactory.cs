@@ -2,7 +2,6 @@ using Drevovyroba.Domain.Persistence;
 
 namespace Drevovyroba.Data.Json;
 
-/// <summary>Konkrétní továrna (Abstract Factory) pro úložiště JSON souborů.</summary>
 public sealed class JsonDataStoreFactory(string directory) : IDataStoreFactory
 {
     public string Directory { get; } = Path.GetFullPath(directory);

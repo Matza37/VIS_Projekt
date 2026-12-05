@@ -5,7 +5,6 @@ using Drevovyroba.Infrastructure;
 
 namespace Drevovyroba.ConsoleApp.Screens;
 
-/// <summary>Přihlášený uživatel konzole a zvolený stroj.</summary>
 public sealed class Session(AppServices app, CurrentUser user)
 {
     public AppServices App { get; } = app;

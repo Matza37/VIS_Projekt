@@ -3,10 +3,6 @@ using Drevovyroba.Domain.Persistence;
 
 namespace Drevovyroba.Data.Json.Mappers;
 
-/// <summary>
-/// Předek JSON Data Mapperů: převádí DTO záznamy (<typeparamref name="TRecord"/>) na doménové objekty a zpět.
-/// Načtené objekty ukládá do Identity Map a registruje v Unit of Work pro sledování změn.
-/// </summary>
 internal abstract class JsonMapperBase<T, TRecord>(JsonUnitOfWork uow) : IJsonMapper, IRepository<T>
     where T : BaseEntity where TRecord : class, IJsonRecord
 {

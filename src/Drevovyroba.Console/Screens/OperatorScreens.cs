@@ -5,7 +5,6 @@ using Drevovyroba.Domain.Dtos;
 
 namespace Drevovyroba.ConsoleApp.Screens;
 
-/// <summary>Menu operátora strojů – UC-12, 13, 14, 15, 23.</summary>
 public sealed class OperatorScreens(Session s)
 {
     private Domain.Services.ProductionService P => s.App.Production;
@@ -68,7 +67,6 @@ public sealed class OperatorScreens(Session s)
         Refresh();
     }
 
-    /// <summary>Detail probíhající výroby – F5 dokončit (UC-14), F8 porucha/zdržení (UC-15).</summary>
     private void Active()
     {
         while (true)

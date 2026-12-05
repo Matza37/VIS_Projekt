@@ -50,7 +50,6 @@ internal sealed class SqlRawMaterialMapper(SqlUnitOfWork uow) : SqlMapperBase<Ra
     }
 }
 
-/// <summary>Mapper výrobků. Receptura (product_materials, Association Table Mapping) se načítá líně (Lazy Load).</summary>
 internal sealed class SqlProductMapper(SqlUnitOfWork uow) : SqlMapperBase<Product>(uow), IProductRepository
 {
     protected override string SelectSql => "SELECT * FROM products";
@@ -80,7 +79,7 @@ internal sealed class SqlProductMapper(SqlUnitOfWork uow) : SqlMapperBase<Produc
             .Set("sale_unit", p.SaleUnit).Set("unit_weight_kg", p.UnitWeightKg).Set("price", p.Price.Amount).Set("stock_kg", p.StockKg)
             .Set("reserved_kg", p.ReservedKg).Set("min_stock_kg", p.MinStockKg).Set("active", p.Active)
             .Set("created_at", p.CreatedAt).Set("updated_at", p.UpdatedAt);
-        if (p.IsRecipeLoaded) // InsertOnly: vloží se jen s novým výrobkem
+        if (p.IsRecipeLoaded)
             foreach (var item in p.Recipe)
                 yield return new TableRow("product_materials") { InsertOnly = true }
                     .Set("product_id", Fk(p)).Set("raw_material_id", Fk(item.RawMaterial)).Set("share_percent", item.SharePercent);

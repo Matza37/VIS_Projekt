@@ -17,7 +17,6 @@ public sealed class SupplyRequestItem
     }
 }
 
-/// <summary>Požadavek na doskladnění surovin u dodavatele (UC-08, UC-01 alt. A, UC-17 alt., UC-20).</summary>
 public class SupplyRequest : BaseEntity
 {
     public Supplier Supplier { get; internal set; } = null!;
@@ -37,7 +36,6 @@ public class SupplyRequest : BaseEntity
     public bool IsOpen => Status is SupplyRequestStatus.Navrh or SupplyRequestStatus.Potvrzeno or SupplyRequestStatus.Nalozeno;
     public bool Contains(RawMaterial material) => ItemList.Any(i => i.RawMaterial == material);
 
-    /// <summary>Přidá surovinu do návrhu, nebo navýší existující položku.</summary>
     public void AddOrIncrease(RawMaterial material, decimal kg)
     {
         if (Status != SupplyRequestStatus.Navrh) throw new DomainException("Upravovat lze jen návrh požadavku.");

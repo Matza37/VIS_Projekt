@@ -5,7 +5,6 @@ using Drevovyroba.Domain.Scheduling;
 
 namespace Drevovyroba.Domain.Services;
 
-/// <summary>Sestaví vstup pro výpočet termínu ze stavu strojů a fronty výroby.</summary>
 public static class EstimateContextBuilder
 {
     public static EstimateContext Build(IUnitOfWork uow, DateOnly today,
@@ -30,7 +29,6 @@ public static class EstimateContextBuilder
     }
 }
 
-/// <summary>Vytváří / doplňuje návrhy požadavků na suroviny u výchozího dodavatele.</summary>
 public static class SupplyPlanner
 {
     public static IReadOnlyList<SupplyRequest> Propose(IUnitOfWork uow, IEnumerable<(RawMaterial Material, decimal Kg)> needs)
@@ -55,14 +53,12 @@ public static class SupplyPlanner
     }
 }
 
-/// <summary>Factory Method – tvůrce úkolu jízdy. Potomci rozhodují, jaký úkol vznikne.</summary>
 public abstract class RouteTaskCreator
 {
     protected abstract RouteTask CreateTask();
     public abstract decimal WeightKg { get; }
     public abstract decimal DistanceKm { get; }
 
-    /// <summary>Operace, která používá tovární metodu: vytvoří úkol a zařadí ho do plánu.</summary>
     public RouteTask AddTo(DailyRoute route)
     {
         var task = CreateTask();
@@ -85,7 +81,6 @@ public sealed class PickupTaskCreator(SupplyRequest request) : RouteTaskCreator
     public override decimal DistanceKm => request.Supplier.DistanceKm;
 }
 
-/// <summary>Výpočet časů zastávek (start 7:00, jízda 50 km/h, min. 10 min, zastávka 30 min).</summary>
 public static class RouteScheduler
 {
     public static void AssignTimes(DailyRoute route, IReadOnlyCollection<RouteTask> newTasks)

@@ -49,13 +49,11 @@ public class Machine : BaseEntity
     }
 }
 
-/// <summary>Výsledek dokončení výroby (UC-14).</summary>
 public sealed record FinishResult(decimal ActualKg, decimal LossKg)
 {
     public bool HasLoss => LossKg > 0;
 }
 
-/// <summary>Úkol výroby ve frontě (případně navázaný na objednávku).</summary>
 public class ProductionTask : BaseEntity
 {
     public string Number { get; internal set; } = "";
@@ -86,7 +84,6 @@ public class ProductionTask : BaseEntity
 
     public bool IsOpen => Status is ProductionStatus.VeFronte or ProductionStatus.Probiha or ProductionStatus.Pozastaveno;
 
-    /// <summary>UC-13: zahájení výroby na stroji (suroviny rezervuje služba podle receptury).</summary>
     public void Start(Machine machine, Employee operatorEmployee, DateTime now)
     {
         Ensure(ProductionStatus.Probiha, ProductionStatus.VeFronte);
@@ -101,7 +98,6 @@ public class ProductionTask : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>UC-14 krok 3 / alt. 3.2: dokončení se skutečným množstvím.</summary>
     public FinishResult Finish(decimal actualKg, DateTime now)
     {
         Ensure(ProductionStatus.Dokonceno, ProductionStatus.Probiha);
@@ -131,7 +127,6 @@ public class ProductionTask : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>UC-15 alt.: drobný zásek posune odhadovaný konec výroby.</summary>
     public void Delay(int minutes)
     {
         if (Status != ProductionStatus.Probiha) throw new DomainException("Zdržení lze zadat jen u probíhající výroby.");
@@ -153,7 +148,6 @@ public class ProductionTask : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>UC-14 alt. 3.5: nový úkol na chybějící množství s vysokou prioritou.</summary>
     public ProductionTask CreateRemainder(string number, decimal missingKg) =>
         new(number, Product, Order, missingKg, Priority.Vysoka);
 
@@ -164,7 +158,6 @@ public class ProductionTask : BaseEntity
     }
 }
 
-/// <summary>Záznam poruchy nebo zdržení stroje (UC-15).</summary>
 public class FaultLog : BaseEntity
 {
     public const int MaxJamMinutes = 480;

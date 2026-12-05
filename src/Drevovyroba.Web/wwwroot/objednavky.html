@@ -15,7 +15,6 @@
 <footer></footer>
 <script src="js/app.js"></script>
 <script>
-  // UC-02 Zobrazení stavu objednávky (seznam)
   renderHeader('orders').then(async () => {
     if (!requireLogin()) return;
     const orders = await Api.get('/api/orders/my');

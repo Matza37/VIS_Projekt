@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Antiforgery;
 
 namespace Drevovyroba.Web;
 
-/// <summary>Převod doménových výjimek na HTTP odpovědi (UI dostane jen bezpečnou hlášku).</summary>
 public sealed class ErrorHandlingMiddleware(RequestDelegate next, AppServices app)
 {
     public async Task InvokeAsync(HttpContext ctx)
@@ -40,7 +39,6 @@ public static class UserClaims
         new Claim("display_name", u.DisplayName)
     ], Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme));
 
-    /// <summary>Přihlášený uživatel z cookie (null = nepřihlášen).</summary>
     public static CurrentUser? Current(this HttpContext ctx)
     {
         var p = ctx.User;
@@ -53,7 +51,6 @@ public static class UserClaims
     public static CurrentUser RequireUser(this HttpContext ctx) => ctx.Current() ?? throw new AuthorizationException("Nejste přihlášen.");
 }
 
-/// <summary>Filtr endpointů: ověří antiforgery token v hlavičce X-CSRF-TOKEN (ochrana proti CSRF).</summary>
 public sealed class AntiforgeryFilter(IAntiforgery antiforgery) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -63,7 +60,6 @@ public sealed class AntiforgeryFilter(IAntiforgery antiforgery) : IEndpointFilte
     }
 }
 
-/// <summary>Aktor Čas: na pozadí pravidelně spouští UC-20 a UC-21 (interval v appsettings.json, 0 = vypnuto).</summary>
 public sealed class TimeActorService(AppServices app) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

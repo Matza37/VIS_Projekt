@@ -3,9 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace Drevovyroba.Domain.Common;
 
-// Value Object – neměnné objekty porovnávané podle hodnot (C# record).
-
-/// <summary>Peněžní částka v CZK (s DPH).</summary>
 public sealed record Money
 {
     public decimal Amount { get; }
@@ -27,7 +24,6 @@ public sealed record Money
     public override string ToString() => Amount.ToString("N2", CultureInfo.GetCultureInfo("cs-CZ")) + " Kč";
 }
 
-/// <summary>Množství v kilogramech (interní jednotka skladu).</summary>
 public readonly record struct Quantity
 {
     public decimal Kg { get; }
@@ -45,7 +41,6 @@ public readonly record struct Quantity
     public override string ToString() => Kg.ToString("N1", CultureInfo.GetCultureInfo("cs-CZ")) + " kg";
 }
 
-/// <summary>Adresa (Embedded Value v tabulkách customers, orders, suppliers).</summary>
 public sealed partial record Address
 {
     public string Street { get; }
@@ -71,7 +66,6 @@ public sealed partial record Address
     private static partial Regex ZipRegex();
 }
 
-/// <summary>Rozměry polínek (Embedded Value v order_items) – délka polen a max. šířka štěpiny.</summary>
 public sealed record LogDimensions
 {
     public int LengthCm { get; }
@@ -90,7 +84,6 @@ public sealed record LogDimensions
     public override string ToString() => $"délka {LengthCm} cm, štěpina do {MaxSplitWidthCm} cm";
 }
 
-/// <summary>Konfigurace dodání položky (Serialized LOB – v DB jako jsonb).</summary>
 public sealed record DeliveryConfiguration
 {
     public PackagingType Packaging { get; init; }
@@ -115,16 +108,12 @@ public sealed record DeliveryConfiguration
     }
 }
 
-/// <summary>Výsledek mapové služby: vzdálenost a doba jízdy.</summary>
 public sealed record DistanceQuote(decimal Km, int DriveMinutes);
 
-/// <summary>Odhad termínu dodání a jeho důvod (zobrazuje se zákazníkovi).</summary>
 public sealed record DeliveryEstimate(DateOnly Date, string Reason, bool AtRisk = false);
 
-/// <summary>Pomocné výpočty s kg.</summary>
 public static class Kg
 {
-    /// <summary>Zaokrouhlí nahoru na celé stovky kg (doobjednávky, doplnění do minima).</summary>
     public static decimal CeilTo100(decimal kg) => kg <= 0 ? 0 : Math.Ceiling(kg / 100m) * 100m;
 
     public static string Format(decimal kg) => kg.ToString("N0", CultureInfo.GetCultureInfo("cs-CZ")) + " kg";

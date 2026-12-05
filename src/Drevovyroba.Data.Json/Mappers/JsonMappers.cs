@@ -4,8 +4,6 @@ using Drevovyroba.Domain.Persistence;
 
 namespace Drevovyroba.Data.Json.Mappers;
 
-// ---------- Uživatelé (Class Table Inheritance: user_accounts + customers / employees) ----------
-
 internal static class AccountMapping
 {
     public static void Fill(UserAccount a, UserAccountRecord r)
@@ -82,8 +80,6 @@ internal sealed class JsonEmployeeMapper(JsonUnitOfWork uow) : JsonMapperBase<Em
     }
 }
 
-// ---------- Katalog a sklad ----------
-
 internal sealed class JsonSupplierMapper(JsonUnitOfWork uow) : JsonMapperBase<Supplier, SupplierRecord>(uow), ISupplierRepository
 {
     protected override string Table => "suppliers";
@@ -125,7 +121,6 @@ internal sealed class JsonRawMaterialMapper(JsonUnitOfWork uow) : JsonMapperBase
     }
 }
 
-/// <summary>Mapper výrobků – receptura (product_materials) se načítá líně.</summary>
 internal sealed class JsonProductMapper(JsonUnitOfWork uow) : JsonMapperBase<Product, ProductRecord>(uow), IProductRepository
 {
     protected override string Table => "products";
@@ -152,18 +147,15 @@ internal sealed class JsonProductMapper(JsonUnitOfWork uow) : JsonMapperBase<Pro
             Price = p.Price.Amount, StockKg = p.StockKg, ReservedKg = p.ReservedKg, MinStockKg = p.MinStockKg, Active = p.Active,
             CreatedAt = p.CreatedAt, UpdatedAt = p.UpdatedAt
         }, p);
-        if (p.IsRecipeLoaded) // InsertOnly: vloží se jen s novým výrobkem
+        if (p.IsRecipeLoaded)
             foreach (var i in p.Recipe)
                 yield return new JsonEntry("product_materials",
                     new ProductMaterialRecord { ProductId = p.Id, RawMaterialId = i.RawMaterial.Id, SharePercent = i.SharePercent }) { InsertOnly = true };
     }
 
     public IReadOnlyList<Product> GetActive() => Find(r => r.Active);
-    /// <summary>V JSON režimu zámek řádků zajišťuje souborový zámek celé Unit of Work.</summary>
     public IReadOnlyList<Product> GetForUpdate(IEnumerable<int> ids) { var set = ids.ToHashSet(); return Find(r => set.Contains(r.Id)); }
 }
-
-// ---------- Objednávky (Dependent Mapping položek, Serialized LOB konfigurace) ----------
 
 internal sealed class JsonOrderMapper(JsonUnitOfWork uow) : JsonMapperBase<Order, OrderRecord>(uow), IOrderRepository
 {
@@ -223,8 +215,6 @@ internal sealed class JsonOrderMapper(JsonUnitOfWork uow) : JsonMapperBase<Order
         return Find(r => s.Contains(r.Status));
     }
 }
-
-// ---------- Výroba ----------
 
 internal sealed class JsonMachineMapper(JsonUnitOfWork uow) : JsonMapperBase<Machine, MachineRecord>(uow), IMachineRepository
 {
@@ -299,8 +289,6 @@ internal sealed class JsonFaultLogMapper(JsonUnitOfWork uow) : JsonMapperBase<Fa
     public IReadOnlyList<FaultLog> GetByMachine(int machineId) => Find(r => r.MachineId == machineId);
 }
 
-// ---------- Suroviny od dodavatelů ----------
-
 internal sealed class JsonSupplyRequestMapper(JsonUnitOfWork uow) : JsonMapperBase<SupplyRequest, SupplyRequestRecord>(uow), ISupplyRequestRepository
 {
     protected override string Table => "supply_requests";
@@ -328,8 +316,6 @@ internal sealed class JsonSupplyRequestMapper(JsonUnitOfWork uow) : JsonMapperBa
         return Find(r => set.Contains(r.Status));
     }
 }
-
-// ---------- Notifikace, komunikace, audit, čítače ----------
 
 internal sealed class JsonNotificationMapper(JsonUnitOfWork uow) : JsonMapperBase<Notification, NotificationRecord>(uow), INotificationRepository
 {

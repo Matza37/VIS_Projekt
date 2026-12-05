@@ -5,11 +5,6 @@ using Drevovyroba.Domain.Persistence;
 
 namespace Drevovyroba.Data.Sql.Mappers;
 
-/// <summary>
-/// Mapper agregátu Objednávka: orders + order_items (Dependent Mapping).
-/// Adresa = Embedded Value (delivery_*), rozměry polen = Embedded Value (log_*),
-/// konfigurace dodání = Serialized LOB (jsonb). Zákazník se načítá líně (Lazy Load).
-/// </summary>
 internal sealed class SqlOrderMapper(SqlUnitOfWork uow) : SqlMapperBase<Order>(uow), IOrderRepository
 {
     protected override string SelectSql => "SELECT * FROM orders";
@@ -65,7 +60,6 @@ internal sealed class SqlOrderMapper(SqlUnitOfWork uow) : SqlMapperBase<Order>(u
                 .Set("delivery_configuration", new JsonbValue(ConfigToJson(i.Configuration)));
     }
 
-    // Serialized LOB – konfigurace dodání jako JSON
     internal static string? ConfigToJson(DeliveryConfiguration? c) => c is null ? null : new JsonObject
     {
         ["packaging"] = c.Packaging.ToString(),

@@ -1,7 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-  <!-- Business vrstva (BL): doménový model, aplikační služby (fasády), rozhraní pro DAL.
-       Nezávisí na žádném jiném projektu (Dependency Inversion). -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -10,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Mappery v DAL smí nastavovat vlastnosti s "internal set" při načítání z úložiště. -->
     <InternalsVisibleTo Include="Drevovyroba.Data.Sql" />
     <InternalsVisibleTo Include="Drevovyroba.Data.Json" />
     <InternalsVisibleTo Include="Drevovyroba.Tests" />

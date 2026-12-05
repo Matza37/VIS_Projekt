@@ -2,7 +2,6 @@ using Drevovyroba.Domain.Common;
 
 namespace Drevovyroba.Domain.Model;
 
-/// <summary>Upozornění pro zaměstnance (příjemce null = všichni vlastníci).</summary>
 public class Notification : BaseEntity
 {
     public int? RecipientId { get; internal set; }
@@ -22,7 +21,6 @@ public class Notification : BaseEntity
     public void MarkRead() { Read = true; MarkUpdated(); }
 }
 
-/// <summary>Záznam o zprávě odeslané zákazníkovi (SMS / e-mail).</summary>
 public class CommunicationLog : BaseEntity
 {
     private int _customerId;
@@ -51,7 +49,6 @@ public class CommunicationLog : BaseEntity
     }
 }
 
-/// <summary>Auditní záznam (bez omezení doby uchování).</summary>
 public class AuditLog : BaseEntity
 {
     private int? _entityId;
@@ -59,7 +56,6 @@ public class AuditLog : BaseEntity
     public int? UserId { get; internal set; }
     public string Action { get; internal set; } = "";
     public string Entity { get; internal set; } = "";
-    /// <summary>Cílová entita – u nově vkládaných entit se Id doplní až při uložení.</summary>
     public BaseEntity? Target { get; internal set; }
     public int? EntityId => Target?.Id ?? _entityId;
     public string? OldValue { get; internal set; }

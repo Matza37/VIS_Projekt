@@ -1,7 +1,5 @@
 namespace Drevovyroba.Data.Json;
 
-// DTO záznamy JSON souborů – jeden soubor na tabulku, stejné sloupce jako v SQL (camelCase).
-
 public interface IJsonRecord
 {
     int Id { get; set; }
@@ -82,7 +80,6 @@ public sealed class ProductRecord : IJsonRecord
     public DateTime UpdatedAt { get; set; }
 }
 
-/// <summary>Asociační tabulka receptury (bez vlastního id).</summary>
 public sealed class ProductMaterialRecord : IJsonRecord
 {
     public int Id { get; set; }
@@ -123,7 +120,6 @@ public sealed class OrderItemRecord : IJsonRecord
     public decimal UnitPrice { get; set; }
     public int? LogLengthCm { get; set; }
     public int? LogMaxSplitWidthCm { get; set; }
-    /// <summary>Serialized LOB – vnořený JSON objekt.</summary>
     public DeliveryConfigurationRecord? DeliveryConfiguration { get; set; }
 }
 
@@ -203,7 +199,6 @@ public sealed class DailyRouteRecord : IJsonRecord
     public DateTime UpdatedAt { get; set; }
 }
 
-/// <summary>Single Table Inheritance – taskType "D" (rozvoz) / "P" (vyzvednutí).</summary>
 public sealed class RouteTaskRecord : IJsonRecord
 {
     public int Id { get; set; }

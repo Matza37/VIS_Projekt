@@ -7,7 +7,6 @@ using Drevovyroba.Domain.Security;
 
 namespace Drevovyroba.Domain.Services;
 
-/// <summary>Fasáda UC-05 Sklad a UC-20 Kontrola minimálních zásob.</summary>
 public sealed class InventoryService(ServiceContext context) : ApplicationService(context)
 {
     public IReadOnlyList<StockRowDto> GetStockOverview(CurrentUser user) => Run(nameof(GetStockOverview), uow =>
@@ -25,7 +24,6 @@ public sealed class InventoryService(ServiceContext context) : ApplicationServic
         return rows;
     });
 
-    /// <summary>UC-05: ruční korekce skladu s povinným důvodem (audit STOCK_ADJUSTED).</summary>
     public OperationResult AdjustStock(CurrentUser user, string kind, int id, decimal newStockKg, string reason) => Run(nameof(AdjustStock), uow =>
     {
         AuthorizationService.Require(user, Role.Owner);
@@ -48,7 +46,6 @@ public sealed class InventoryService(ServiceContext context) : ApplicationServic
         return Result("Stav skladu byl upraven.", Complete(uow));
     });
 
-    /// <summary>UC-20 (aktor Čas, nebo ručně vlastník): výrobky pod minimem → úkol výroby, suroviny pod minimem → návrh požadavku.</summary>
     public OperationResult RunMinimumStockCheck(CurrentUser user) => Run(nameof(RunMinimumStockCheck), uow =>
     {
         AuthorizationService.Require(user, Role.Owner);
@@ -81,7 +78,6 @@ public sealed class InventoryService(ServiceContext context) : ApplicationServic
     });
 }
 
-/// <summary>Fasáda UC-08 Požadavky na dodavatele surovin.</summary>
 public sealed class SupplyService(ServiceContext context) : ApplicationService(context)
 {
     public IReadOnlyList<SupplyRequestDto> GetRequests(CurrentUser user, bool onlyOpen) => Run(nameof(GetRequests), uow =>
@@ -91,7 +87,6 @@ public sealed class SupplyService(ServiceContext context) : ApplicationService(c
             .Select(r => r.ToDto()).ToList();
     });
 
-    /// <summary>UC-08: potvrzení návrhu – požadavek se zařadí do nejbližšího generování plánu jízd (úkol vyzvednutí).</summary>
     public OperationResult ConfirmRequest(CurrentUser user, int id) => Run(nameof(ConfirmRequest), uow =>
     {
         AuthorizationService.Require(user, Role.Owner);

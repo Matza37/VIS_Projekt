@@ -6,14 +6,12 @@ using Drevovyroba.Domain.Services;
 
 namespace Drevovyroba.ConsoleApp.Commands;
 
-/// <summary>Command – akce konzole zapouzdřená do objektu (parametry se zadají před spuštěním).</summary>
 public interface ICommand
 {
     string Name { get; }
     OperationResult Execute();
 }
 
-/// <summary>Invoker – spouští příkazy, vypisuje výsledek a zapisuje historii (čas, uživatel, název, výsledek) do auditu.</summary>
 public sealed class CommandExecutor(NotificationService audit, CurrentUser user)
 {
     public sealed record HistoryEntry(DateTime Time, string User, string Command, bool Success, string Result);
@@ -44,8 +42,6 @@ public sealed class CommandExecutor(NotificationService audit, CurrentUser user)
     }
 }
 
-// ---------- Výroba ----------
-
 public sealed class StartProductionCommand(ProductionService s, CurrentUser u, int machineId, int taskId) : ICommand
 {
     public string Name => $"StartProduction(stroj {machineId}, úkol {taskId})";
@@ -69,8 +65,6 @@ public sealed class RepairMachineCommand(ProductionService s, CurrentUser u, int
     public string Name => $"RepairMachine(stroj {machineId})";
     public OperationResult Execute() => s.RepairMachine(u, machineId);
 }
-
-// ---------- Logistika ----------
 
 public sealed class StartRouteCommand(LogisticsService s, CurrentUser u, int? driverId) : ICommand
 {
@@ -102,7 +96,6 @@ public sealed class ReportDelayCommand(LogisticsService s, CurrentUser u, int mi
     public OperationResult Execute() => s.ReportDelay(u, minutes, driverId);
 }
 
-/// <summary>Obecný příkaz pro jednodušší akce vlastníka (potvrzení požadavku, zrušení objednávky …).</summary>
 public sealed class DelegateCommand(string name, Func<OperationResult> action) : ICommand
 {
     public string Name => name;

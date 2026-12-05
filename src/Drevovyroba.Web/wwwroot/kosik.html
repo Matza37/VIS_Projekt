@@ -30,7 +30,6 @@
 <footer></footer>
 <script src="js/app.js"></script>
 <script>
-  // Podmínky UC-01: přihlášení (UC-27), aspoň 1 položka, adresa a telefon
   const msg = document.getElementById('msg');
   function render() {
     const items = Cart.items();
@@ -64,7 +63,7 @@
       street: f.street, city: f.city, zip: f.zip.replace(' ', ''), phone: f.phone, note: f.note || null
     };
     try {
-      const quote = await Api.post('/api/orders/quote', request);   // UC-01 kroky 1–4
+      const quote = await Api.post('/api/orders/quote', request);
       sessionStorage.setItem('quote', JSON.stringify(quote));
       location.href = 'rekapitulace.html';
     } catch (e) { showMessage(msg, e.message); }

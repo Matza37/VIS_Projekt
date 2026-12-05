@@ -7,7 +7,6 @@ using Drevovyroba.Domain.Security;
 
 namespace Drevovyroba.Domain.Services;
 
-/// <summary>Fasáda UC-26 Registrace a UC-27 Přihlášení.</summary>
 public sealed class AuthService(ServiceContext context) : ApplicationService(context)
 {
     public const string InvalidLogin = "Neplatné uživatelské jméno nebo heslo.";
@@ -41,7 +40,6 @@ public sealed class AuthService(ServiceContext context) : ApplicationService(con
         }
         else
         {
-            // Neregistrovaný zákazník (např. z telefonické objednávky) – doplní se mu účet.
             if (customer.IsRegistered) throw new DomainException("Účet s tímto e-mailem již existuje.");
             customer.UpdateProfile(dto.FirstName, dto.LastName, dto.Phone ?? customer.Phone, address ?? customer.Address);
         }
@@ -66,7 +64,6 @@ public sealed class AuthService(ServiceContext context) : ApplicationService(con
     private static CurrentUser ToCurrentUser(UserAccount a) => new(a.Id, a.Login ?? "", a.Role, a.DisplayName);
 }
 
-/// <summary>Fasáda UC-03 Správa profilu a zákazníci pro telefonické objednávky (UC-06).</summary>
 public sealed class CustomerService(ServiceContext context) : ApplicationService(context)
 {
     public ProfileDto GetProfile(CurrentUser user) => Run(nameof(GetProfile), uow =>
@@ -89,7 +86,6 @@ public sealed class CustomerService(ServiceContext context) : ApplicationService
         return uow.Customers.GetAll().OrderBy(c => c.LastName).Select(c => c.ToDto()).ToList();
     });
 
-    /// <summary>UC-06: najde zákazníka podle e-mailu, nebo založí neregistrovaného (bez účtu).</summary>
     public CustomerDto FindOrCreateUnregistered(CurrentUser user, string firstName, string lastName, string email, string? phone,
         string? street, string? city, string? zip) => Run(nameof(FindOrCreateUnregistered), uow =>
     {
@@ -110,7 +106,6 @@ public sealed class CustomerService(ServiceContext context) : ApplicationService
         uow.Customers.GetById(user.Id ?? 0) ?? throw new NotFoundException("Zákazník nenalezen.");
 }
 
-/// <summary>Fasáda UC-28 Katalog.</summary>
 public sealed class CatalogService(ServiceContext context) : ApplicationService(context)
 {
     public IReadOnlyList<ProductDto> GetProducts(ProductFilter filter) => Run(nameof(GetProducts), uow =>
@@ -131,7 +126,6 @@ public sealed class CatalogService(ServiceContext context) : ApplicationService(
         (uow.Products.GetById(id) ?? throw new NotFoundException("Výrobek nenalezen.")).ToDto());
 }
 
-/// <summary>Fasáda UC-24 Notifikace a auditní záznamy.</summary>
 public sealed class NotificationService(ServiceContext context) : ApplicationService(context)
 {
     public IReadOnlyList<NotificationDto> GetNotifications(CurrentUser user, bool unreadOnly) => Run(nameof(GetNotifications), uow =>
@@ -161,7 +155,6 @@ public sealed class NotificationService(ServiceContext context) : ApplicationSer
         return uow.AuditLogs.GetRecent(count, string.IsNullOrWhiteSpace(entity) ? null : entity).Select(a => a.ToDto()).ToList();
     });
 
-    /// <summary>Historie příkazů konzole (Command) do auditu.</summary>
     public void RecordCommand(CurrentUser user, string name, bool success, string result) => Run(nameof(RecordCommand), uow =>
     {
         uow.AddEvent(new CommandExecutedEvent(user.Id, name, success, result));

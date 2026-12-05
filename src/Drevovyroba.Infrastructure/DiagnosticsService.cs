@@ -6,7 +6,6 @@ using Drevovyroba.Infrastructure.External;
 
 namespace Drevovyroba.Infrastructure;
 
-/// <summary>Fasáda menu Diagnostika – ukázka vzorů a technického stavu (jen vlastník).</summary>
 public sealed class DiagnosticsService(AppServices app)
 {
     public IReadOnlyList<string> GetInfo(CurrentUser user)
@@ -42,7 +41,6 @@ public sealed class DiagnosticsService(AppServices app)
         return app.DataStore.GetCommandLog(count);
     }
 
-    /// <summary>Ukázka Identity Map: v jedné Unit of Work stejná instance, v jiné nová.</summary>
     public IReadOnlyList<string> IdentityMapDemo(CurrentUser user)
     {
         AuthorizationService.Require(user, Role.Owner);

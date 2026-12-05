@@ -8,7 +8,6 @@ using Drevovyroba.Domain.Persistence;
 
 namespace Drevovyroba.Data.Json;
 
-/// <summary>Identity Map – v rámci jedné Unit of Work je každý záznam načten jen jednou.</summary>
 public sealed class IdentityMap
 {
     private readonly Dictionary<(Type, int), object> _map = new();
@@ -23,12 +22,9 @@ public sealed class IdentityMap
     public void Add<T>(int id, T entity) where T : class => _map[(typeof(T), id)] = entity;
 }
 
-/// <summary>Záznam k zápisu do tabulky (JSON souboru).</summary>
 public sealed record JsonEntry(string Table, IJsonRecord Record, Action<int>? SetId = null)
 {
-    /// <summary>Id přebírá od předka (Class Table Inheritance) – nepřiděluje se z čítače.</summary>
     public bool IdFromParent { get; init; }
-    /// <summary>Jen vložení s novou entitou (receptura).</summary>
     public bool InsertOnly { get; init; }
 }
 
@@ -37,10 +33,6 @@ internal interface IJsonMapper
     IEnumerable<JsonEntry> ToRecordsUntyped(BaseEntity entity);
 }
 
-/// <summary>
-/// Unit of Work nad JSON soubory. Po dobu života drží souborový zámek (souběh webu a konzole),
-/// data čte z disku znovu pro každou Unit of Work a zapisuje je až při Commit.
-/// </summary>
 public sealed class JsonUnitOfWork : IUnitOfWork
 {
     private readonly FileStream _lock;
@@ -96,7 +88,6 @@ public sealed class JsonUnitOfWork : IUnitOfWork
         Sequences = new JsonSequenceGateway(Store);
     }
 
-    /// <summary>Výhradní zámek (FileShare.None) – při obsazení až 50× opakuje po 100 ms.</summary>
     private static FileStream AcquireLock(string path)
     {
         for (var attempt = 0; ; attempt++)
@@ -140,7 +131,6 @@ public sealed class JsonUnitOfWork : IUnitOfWork
     public void AfterCommit(Action action) => _afterCommit.Add(action);
     public IReadOnlyList<Action> DequeueAfterCommitActions() { var l = _afterCommit.ToList(); _afterCommit.Clear(); return l; }
 
-    /// <summary>Přidělí Id novým záznamům (předek první) a vrátí výsledné záznamy.</summary>
     private List<JsonEntry> Materialize(IJsonMapper mapper, BaseEntity entity)
     {
         while (true)

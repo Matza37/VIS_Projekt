@@ -5,7 +5,6 @@ using Drevovyroba.Domain.Persistence;
 
 namespace Drevovyroba.Domain.Events;
 
-/// <summary>Zapisuje auditní záznamy (zapíší se jen při úspěšném uložení – jsou ve stejné Unit of Work).</summary>
 public sealed class AuditObserver(IClock clock) : IDomainEventObserver
 {
     public void Handle(DomainEvent e, IUnitOfWork uow)
@@ -15,7 +14,6 @@ public sealed class AuditObserver(IClock clock) : IDomainEventObserver
     }
 }
 
-/// <summary>Vytváří notifikace pro vlastníka (UC-24).</summary>
 public sealed class OwnerNotificationObserver : IDomainEventObserver
 {
     public void Handle(DomainEvent e, IUnitOfWork uow)
@@ -25,7 +23,6 @@ public sealed class OwnerNotificationObserver : IDomainEventObserver
     }
 }
 
-/// <summary>Posílá zprávy zákazníkům přes SMS/E-mail bránu – až po úspěšném Commit. Každá zpráva = řádek communication_logs.</summary>
 public sealed class CustomerNotificationObserver(INotificationSender sender, IClock clock) : IDomainEventObserver
 {
     public void Handle(DomainEvent e, IUnitOfWork uow)

@@ -4,13 +4,10 @@ using Drevovyroba.Domain.Model;
 
 namespace Drevovyroba.Domain.Persistence;
 
-// Rozhraní repozitářů jsou v BL, implementace (Data Mapper) v DAL – Dependency Inversion.
-
 public interface IRepository<T> where T : BaseEntity
 {
     T? GetById(int id);
     IReadOnlyList<T> GetAll();
-    /// <summary>Zaregistruje novou entitu do Unit of Work (uloží se při Commit).</summary>
     void Add(T entity);
 }
 
@@ -29,7 +26,6 @@ public interface IEmployeeRepository : IRepository<Employee>
 public interface IProductRepository : IRepository<Product>
 {
     IReadOnlyList<Product> GetActive();
-    /// <summary>Načte produkty se zámkem řádků (SQL: SELECT … FOR UPDATE) – ochrana rezervací při souběhu.</summary>
     IReadOnlyList<Product> GetForUpdate(IEnumerable<int> ids);
 }
 
@@ -67,9 +63,7 @@ public interface IRouteRepository : IRepository<DailyRoute>
 {
     IReadOnlyList<DailyRoute> GetByDate(DateOnly date);
     DailyRoute? GetByDriverAndDate(int driverId, DateOnly date);
-    /// <summary>Plán jízd, který obsahuje daný úkol jízdy.</summary>
     DailyRoute? GetByTaskId(int routeTaskId);
-    /// <summary>Id objednávek a požadavků, které už mají nedokončený úkol jízdy.</summary>
     (IReadOnlySet<int> OrderIds, IReadOnlySet<int> SupplyRequestIds) GetScheduledReferences();
 }
 
@@ -88,22 +82,16 @@ public interface IAuditLogRepository : IRepository<AuditLog>
     IReadOnlyList<AuditLog> GetRecent(int count, string? entity = null);
 }
 
-/// <summary>Číselné řady dokladů (tabulka sequences / _sequences.json).</summary>
 public interface ISequenceRepository
 {
     int Next(string name, int year);
 }
 
-/// <summary>Výsledek uložení – seznam změn pro výpis „Změny v úložišti“.</summary>
 public sealed record CommitResult(IReadOnlyList<string> Changes)
 {
     public static readonly CommitResult Empty = new([]);
 }
 
-/// <summary>
-/// Unit of Work – sleduje načtené (Identity Map), nové a odebrané objekty a vše uloží v jedné transakci.
-/// Změněné objekty pozná porovnáním se stavem při načtení.
-/// </summary>
 public interface IUnitOfWork : IDisposable
 {
     string StorageName { get; }
@@ -127,11 +115,9 @@ public interface IUnitOfWork : IDisposable
     void RegisterNew(BaseEntity entity);
     void RegisterRemoved(BaseEntity entity);
 
-    /// <summary>Doménové události – zpracují je pozorovatelé před uložením.</summary>
     void AddEvent(DomainEvent domainEvent);
     IReadOnlyList<DomainEvent> DequeueEvents();
 
-    /// <summary>Akce, které se provedou až po úspěšném Commit (např. odeslání SMS).</summary>
     void AfterCommit(Action action);
     IReadOnlyList<Action> DequeueAfterCommitActions();
 
@@ -139,14 +125,11 @@ public interface IUnitOfWork : IDisposable
     void Rollback();
 }
 
-/// <summary>Abstract Factory – vytváří Unit of Work pro zvolené úložiště (SQL / JSON).</summary>
 public interface IDataStoreFactory
 {
     string Name { get; }
     IUnitOfWork CreateUnitOfWork();
-    /// <summary>Vytvoří schéma (smaže stávající data, pokud drop = true).</summary>
     void InitializeSchema(bool drop);
     bool HasData();
-    /// <summary>Text pro diagnostiku (např. posledních N SQL příkazů).</summary>
     IReadOnlyList<string> GetCommandLog(int count);
 }

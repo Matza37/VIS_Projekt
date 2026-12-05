@@ -22,7 +22,6 @@ public class Supplier : BaseEntity
     }
 }
 
-/// <summary>Surovina (smrk, buk, dub) – sklad v kg.</summary>
 public class RawMaterial : BaseEntity
 {
     public string Name { get; internal set; } = "";
@@ -41,11 +40,9 @@ public class RawMaterial : BaseEntity
         DefaultSupplier = defaultSupplier;
     }
 
-    /// <summary>Volné množství = sklad − rezervace.</summary>
     public decimal AvailableKg => StockKg - ReservedKg;
     public bool IsBelowMinimum() => AvailableKg < MinStockKg;
 
-    /// <summary>UC-13: rezervace suroviny pro zahájenou výrobu.</summary>
     public void Reserve(decimal kg)
     {
         if (kg <= 0) return;
@@ -61,7 +58,6 @@ public class RawMaterial : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>UC-14: odpis rezervované suroviny po dokončení výroby.</summary>
     public void ConsumeReserved(decimal kg)
     {
         var consumed = Math.Min(kg, ReservedKg);
@@ -70,7 +66,6 @@ public class RawMaterial : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>UC-22: naskladnění dovezené suroviny.</summary>
     public void Receive(decimal kg)
     {
         if (kg < 0) throw new DomainException("Naskladňované množství nesmí být záporné.");
@@ -78,7 +73,6 @@ public class RawMaterial : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>UC-05: ruční korekce skladu.</summary>
     public void AdjustStock(decimal newStockKg)
     {
         if (newStockKg < ReservedKg)
@@ -88,14 +82,12 @@ public class RawMaterial : BaseEntity
     }
 }
 
-/// <summary>Položka receptury: podíl suroviny ve výrobku (Association Table Mapping product_materials).</summary>
 public sealed class RecipeItem(RawMaterial rawMaterial, decimal sharePercent)
 {
     public RawMaterial RawMaterial { get; } = rawMaterial;
     public decimal SharePercent { get; } = sharePercent;
 }
 
-/// <summary>Výrobek v katalogu. Sklad je v kg, prodává se v prodejních jednotkách.</summary>
 public class Product : BaseEntity
 {
     public string Name { get; internal set; } = "";
@@ -109,7 +101,6 @@ public class Product : BaseEntity
     public decimal MinStockKg { get; internal set; }
     public bool Active { get; internal set; } = true;
 
-    // Lazy Load (virtual proxy): receptura se načte až při prvním přístupu.
     private List<RecipeItem>? _recipe;
     private Func<IEnumerable<RecipeItem>>? _recipeLoader;
 
@@ -170,7 +161,6 @@ public class Product : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>UC-18: vyskladnění rezervovaného zboží při doručení.</summary>
     public void ShipReserved(decimal kg)
     {
         var shipped = Math.Min(kg, ReservedKg);
@@ -187,7 +177,6 @@ public class Product : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>Kolik které suroviny je potřeba na výrobu daného množství (výtěžnost 1 kg → 1 kg).</summary>
     public Dictionary<RawMaterial, decimal> RequiredRawMaterials(decimal kg) =>
         Recipe.ToDictionary(r => r.RawMaterial, r => decimal.Round(kg * r.SharePercent / 100m, 1));
 

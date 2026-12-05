@@ -38,10 +38,6 @@ internal sealed class SqlSupplyRequestMapper(SqlUnitOfWork uow) : SqlMapperBase<
         Find("WHERE status = ANY(@s)", P("s", statuses.Select(s => s.ToString()).ToArray()));
 }
 
-/// <summary>
-/// Inheritance Mappers pro Single Table Inheritance (route_tasks.task_type).
-/// Template Method: <see cref="Map"/> a <see cref="ToRows"/> řeší společné sloupce, potomci jen své.
-/// </summary>
 internal abstract class RouteTaskMapperBase(SqlUnitOfWork uow)
 {
     protected SqlUnitOfWork Uow { get; } = uow;
@@ -52,7 +48,6 @@ internal abstract class RouteTaskMapperBase(SqlUnitOfWork uow)
     protected abstract void FillSpecific(TableRow row, RouteTask task);
     protected virtual IEnumerable<TableRow> DependentRows(RouteTask task) => [];
 
-    /// <summary>Šablonová metoda načtení.</summary>
     public RouteTask Map(Row r, IReadOnlyList<Row> lines)
     {
         var t = CreateInstance(r, lines);
@@ -67,7 +62,6 @@ internal abstract class RouteTaskMapperBase(SqlUnitOfWork uow)
         return t;
     }
 
-    /// <summary>Šablonová metoda zápisu.</summary>
     public IEnumerable<TableRow> ToRows(RouteTask t, DailyRoute route)
     {
         var row = new TableRow("route_tasks", id => t.Id = id).Set("id", (Func<object?>)(() => t.Id))
@@ -118,7 +112,6 @@ internal sealed class PickupTaskMapper(SqlUnitOfWork uow) : RouteTaskMapperBase(
             .Set("route_task_id", Fk(task)).Set("raw_material_id", Fk(l.RawMaterial)).Set("ordered_kg", l.OrderedKg).Set("loaded_kg", l.LoadedKg));
 }
 
-/// <summary>Mapper agregátu Denní plán jízd (daily_routes + route_tasks + pickup_task_lines).</summary>
 internal sealed class SqlRouteMapper : SqlMapperBase<DailyRoute>, IRouteRepository
 {
     private readonly RouteTaskMapperBase[] _taskMappers;

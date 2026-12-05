@@ -5,7 +5,6 @@ using Drevovyroba.Domain.Model;
 
 namespace Drevovyroba.ConsoleApp.Screens;
 
-/// <summary>Menu řidiče – UC-16, 17, 18, 19, 22. Vlastník může zvolit libovolného řidiče.</summary>
 public sealed class DriverScreens(Session s, int? driverId = null, string? driverName = null)
 {
     private Domain.Services.LogisticsService L => s.App.Logistics;
@@ -77,7 +76,6 @@ public sealed class DriverScreens(Session s, int? driverId = null, string? drive
         else Ui.Info("Pro tento úkol teď není žádná akce (rozvoz musí být „Na cestě“ – zahajte trasu).");
     }
 
-    /// <summary>UC-17: potvrzení naloženého množství (předvyplněno objednané, lze přepsat – alt. 3.2).</summary>
     private void Load(RouteTaskDto t)
     {
         Ui.Info("UC-17 krok 3: zkontrolujte náklad. Dodavatel připravil méně? Přepište množství (alt. 3.2).");

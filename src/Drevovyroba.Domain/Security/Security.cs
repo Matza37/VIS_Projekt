@@ -4,7 +4,6 @@ using Drevovyroba.Domain.Common;
 
 namespace Drevovyroba.Domain.Security;
 
-/// <summary>Hashování hesel: SHA-256(sůl + heslo), sůl 16 B z RandomNumberGenerator, hex.</summary>
 public static class PasswordHasher
 {
     public const int MinLength = 8;
@@ -25,15 +24,12 @@ public static class PasswordHasher
     }
 }
 
-/// <summary>Přihlášený uživatel (předává UI do fasád).</summary>
 public sealed record CurrentUser(int? Id, string Login, Role Role, string DisplayName)
 {
-    /// <summary>Systémový uživatel pro aktora Čas (UC-20, UC-21).</summary>
     public static readonly CurrentUser System = new(null, "system", Role.Owner, "Čas (systém)");
     public bool IsOwner => Role == Role.Owner;
 }
 
-/// <summary>Autorizace (RBAC) – volá se na začátku každé metody fasády.</summary>
 public static class AuthorizationService
 {
     public static CurrentUser Require(CurrentUser? user, params Role[] roles)

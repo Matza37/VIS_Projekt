@@ -10,7 +10,6 @@ using Drevovyroba.Domain.Security;
 
 namespace Drevovyroba.Domain.Services;
 
-/// <summary>Společné závislosti aplikačních služeb (předává je kompozice v UI).</summary>
 public sealed class ServiceContext
 {
     public required IDataStoreFactory DataStore { get; init; }
@@ -23,17 +22,12 @@ public sealed class ServiceContext
     public QuoteCache Quotes { get; } = new();
 }
 
-/// <summary>
-/// Layer Supertype pro aplikační služby (Service Layer / Facade).
-/// Každá metoda: autorizace → validace → práce s doménou přes Unit of Work → události → Commit → DTO.
-/// </summary>
 public abstract class ApplicationService(ServiceContext context)
 {
     protected ServiceContext Context { get; } = context;
     protected IClock Clock => Context.Clock;
     protected DateOnly Today => DateOnly.FromDateTime(Clock.Now);
 
-    /// <summary>Spustí operaci v nové Unit of Work; technické chyby zaloguje a vrátí bezpečnou hlášku.</summary>
     protected T Run<T>(string operation, Func<IUnitOfWork, T> work)
     {
         try
@@ -52,7 +46,6 @@ public abstract class ApplicationService(ServiceContext context)
         }
     }
 
-    /// <summary>Zpracuje události (pozorovatelé), uloží Unit of Work a provede akce po uložení (odeslání zpráv).</summary>
     protected CommitResult Complete(IUnitOfWork uow)
     {
         for (var events = uow.DequeueEvents(); events.Count > 0; events = uow.DequeueEvents())
@@ -72,7 +65,6 @@ public abstract class ApplicationService(ServiceContext context)
         new(message, commit.Changes, warnings?.ToList() ?? []);
 }
 
-/// <summary>Singleton – číslování dokladů OBJ-RRRR-NNNN a PR-RRRR-NNN (čítač v úložišti přežije restart).</summary>
 public sealed class DocumentNumberGenerator
 {
     private static readonly Lazy<DocumentNumberGenerator> _instance = new(() => new DocumentNumberGenerator());
@@ -83,7 +75,6 @@ public sealed class DocumentNumberGenerator
     public string NextTaskNumber(IUnitOfWork uow, int year) => $"PR-{year}-{uow.Sequences.Next("PR", year):000}";
 }
 
-/// <summary>Kalkulace UC-01 uložené v paměti na 30 minut (quoteId → požadavek).</summary>
 public sealed class QuoteCache
 {
     public static readonly TimeSpan Validity = TimeSpan.FromMinutes(30);

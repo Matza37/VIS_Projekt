@@ -1,4 +1,3 @@
-/* IS Dřevovýroba – e-shop. Jednoduchý styl podle A4 (hnědá, karty). */
 :root { --wood: #6b4226; --wood-dark: #4a2c17; --wood-light: #f5ede4; --accent: #c8873a; --ok: #2e7d32; --warn: #e0a100; --bad: #c62828; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #faf7f3; color: #2b2118; }

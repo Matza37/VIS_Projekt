@@ -1,9 +1,5 @@
 namespace Drevovyroba.Domain.Dtos;
 
-// DTO – přenos dat mezi prezentační vrstvou (web, konzole) a fasádami BL.
-// UI nikdy nedostane doménový objekt.
-
-/// <summary>Výsledek akce včetně výpisu „Změny v úložišti“ (stav systému po ukončení UC).</summary>
 public sealed record OperationResult(string Message, IReadOnlyList<string> Changes, IReadOnlyList<string> Warnings)
 {
     public static OperationResult Ok(string message, IReadOnlyList<string> changes, params string[] warnings) => new(message, changes, warnings);

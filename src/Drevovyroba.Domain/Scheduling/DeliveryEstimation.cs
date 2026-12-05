@@ -3,7 +3,6 @@ using Drevovyroba.Domain.Model;
 
 namespace Drevovyroba.Domain.Scheduling;
 
-/// <summary>Scénář UC-01 podle stavu skladu.</summary>
 public enum StockScenario { InStock, ProductionNeeded, MaterialNeeded }
 
 public sealed record ProductShortage(Product Product, decimal RequiredKg, decimal AvailableKg)
@@ -26,10 +25,6 @@ public sealed record StockCheckResult(
     public IEnumerable<MaterialShortage> MissingMaterials => Materials.Where(m => m.MissingKg > 0);
 }
 
-/// <summary>
-/// Doménová služba kontroly skladu (UC-01 kroky 3, 3.1–3.2, 3a.1–3a.2).
-/// Volné suroviny = sklad − rezervace − potřeba úkolů, které čekají ve frontě.
-/// </summary>
 public static class Inventory
 {
     public static StockCheckResult CheckProducts(IReadOnlyDictionary<Product, decimal> requiredKg,
@@ -50,7 +45,6 @@ public static class Inventory
         return new StockCheckResult(scenario, products, materials);
     }
 
-    /// <summary>Potřeba surovin pro úkoly ve frontě (suroviny se rezervují až při zahájení výroby).</summary>
     public static Dictionary<RawMaterial, decimal> QueuedDemand(IEnumerable<ProductionTask> tasks)
     {
         var demand = new Dictionary<RawMaterial, decimal>();
@@ -60,28 +54,20 @@ public static class Inventory
         return demand;
     }
 
-    /// <summary>Návrh doobjednávky: chybějící množství + doplnění do minima, zaokrouhleno nahoru na 100 kg.</summary>
     public static decimal ProposedOrderKg(MaterialShortage s) => Kg.CeilTo100(s.MissingKg + s.Material.MinStockKg);
 }
 
-/// <summary>Vstup pro výpočet termínu.</summary>
 public sealed class EstimateContext
 {
     public required DateOnly Today { get; init; }
-    /// <summary>Kolik kg je potřeba vyrobit podle typu stroje.</summary>
     public IReadOnlyDictionary<ProductType, decimal> ProductionKg { get; init; } = new Dictionary<ProductType, decimal>();
-    /// <summary>Kg už čekající ve frontě (otevřené úkoly) podle typu stroje.</summary>
     public IReadOnlyDictionary<ProductType, decimal> QueueKg { get; init; } = new Dictionary<ProductType, decimal>();
-    /// <summary>Jmenovitý výkon strojů (kg/h) podle typu.</summary>
     public IReadOnlyDictionary<ProductType, decimal> Capacity { get; init; } = new Dictionary<ProductType, decimal>();
-    /// <summary>Typy výroby, jejichž všechny stroje jsou v poruše.</summary>
     public IReadOnlySet<ProductType> BrokenTypes { get; init; } = new HashSet<ProductType>();
-    /// <summary>Nejdelší dodací lhůta dotčených dodavatelů (dny).</summary>
     public int MaxSupplierLeadDays { get; init; }
 
     public bool AffectedByBreakdown => ProductionKg.Keys.Any(BrokenTypes.Contains);
 
-    /// <summary>Dny výroby = ⌈Σ(kg / výkon) / 8 h⌉ + dny, které zabírá aktuální fronta.</summary>
     public int ProductionDays()
     {
         decimal hours = 0;
@@ -98,14 +84,12 @@ public sealed class EstimateContext
     }
 }
 
-/// <summary>Strategy – výpočet termínu dodání (3 strategie pro 3 větve UC-01).</summary>
 public interface IDeliveryEstimateStrategy
 {
     StockScenario Scenario { get; }
     DeliveryEstimate Estimate(EstimateContext context);
 }
 
-/// <summary>Vše skladem: termín tvoří jen dovoz (nejbližší pracovní den).</summary>
 public sealed class InStockEstimate : IDeliveryEstimateStrategy
 {
     public StockScenario Scenario => StockScenario.InStock;
@@ -113,7 +97,6 @@ public sealed class InStockEstimate : IDeliveryEstimateStrategy
         new(WorkCalendar.NextWorkingDay(c.Today), "vše skladem – termín tvoří jen dovoz");
 }
 
-/// <summary>Chybí výrobky, suroviny jsou: výroba + dovoz.</summary>
 public sealed class ProductionNeededEstimate : IDeliveryEstimateStrategy
 {
     public StockScenario Scenario => StockScenario.ProductionNeeded;
@@ -126,7 +109,6 @@ public sealed class ProductionNeededEstimate : IDeliveryEstimateStrategy
     }
 }
 
-/// <summary>Chybí i suroviny: dovoz suroviny + výroba + dovoz k zákazníkovi.</summary>
 public sealed class MaterialNeededEstimate : IDeliveryEstimateStrategy
 {
     public StockScenario Scenario => StockScenario.MaterialNeeded;
@@ -142,7 +124,6 @@ public sealed class MaterialNeededEstimate : IDeliveryEstimateStrategy
     }
 }
 
-/// <summary>Kontext strategie – vybere strategii podle výsledku kontroly skladu.</summary>
 public sealed class DeliveryEstimator
 {
     private readonly Dictionary<StockScenario, IDeliveryEstimateStrategy> _strategies;

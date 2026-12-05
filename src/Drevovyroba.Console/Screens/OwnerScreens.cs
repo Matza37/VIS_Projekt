@@ -7,7 +7,6 @@ using Drevovyroba.Infrastructure;
 
 namespace Drevovyroba.ConsoleApp.Screens;
 
-/// <summary>Menu vlastníka – UC-05, 06, 08, 09, 11, 20, 21, 23, 24 + diagnostika + přístup k menu operátora a řidiče.</summary>
 public sealed class OwnerScreens(Session s)
 {
     private AppServices A => s.App;
@@ -82,8 +81,6 @@ public sealed class OwnerScreens(Session s)
         Ui.Pause();
     }
 
-    // ---------------- UC-06 ----------------
-
     private void Orders()
     {
         while (true)
@@ -125,7 +122,6 @@ public sealed class OwnerScreens(Session s)
         if (d.Messages.Count > 0) { Console.WriteLine("\n Zprávy zákazníkovi:"); foreach (var m in d.Messages) Console.WriteLine($"  {m.SentAt:d.M. HH:mm} [{m.Channel}] {m.Text}"); }
     }
 
-    /// <summary>UC-06 → UC-01 přes konzoli: stejná BL jako web (ukázka nezávislosti BL na UI).</summary>
     private void PhoneOrder()
     {
         Ui.Screen("NOVÁ TELEFONICKÁ OBJEDNÁVKA [UC-06 → UC-01]");
@@ -181,8 +177,6 @@ public sealed class OwnerScreens(Session s)
         Ui.Color(ConsoleColor.White, $" CELKEM {Ui.Czk(q.TotalPrice)}   TERMÍN DODÁNÍ {Ui.Date(q.EstimatedDelivery)}");
     }
 
-    // ---------------- UC-08 ----------------
-
     private void Supply()
     {
         while (true)
@@ -200,8 +194,6 @@ public sealed class OwnerScreens(Session s)
             }
         }
     }
-
-    // ---------------- UC-09 ----------------
 
     private void Routes()
     {
@@ -224,8 +216,6 @@ public sealed class OwnerScreens(Session s)
             }
         }
     }
-
-    // ---------------- Výroba ----------------
 
     private void Production()
     {

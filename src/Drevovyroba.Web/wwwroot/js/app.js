@@ -1,4 +1,3 @@
-// IS Dřevovýroba – společný JavaScript e-shopu: volání API, hlavička, košík v localStorage.
 const Api = {
   token: null,
   async csrf() {
@@ -23,7 +22,6 @@ const Api = {
   put(url, body) { return this.call('PUT', url, body); }
 };
 
-// Košík (UC-28) – jen na straně prohlížeče
 const Cart = {
   items() { return JSON.parse(localStorage.getItem('cart') || '[]'); },
   save(items) { localStorage.setItem('cart', JSON.stringify(items)); renderCartCount(); },
@@ -83,7 +81,6 @@ function renderCartCount() {
   if (el) el.textContent = Cart.count();
 }
 
-/// Stránka vyžaduje přihlášení – jinak přesměruje na přihlášení s návratem zpět.
 function requireLogin() {
   if (!currentUser) { location.href = 'prihlaseni.html?next=' + encodeURIComponent(location.pathname.substring(1) + location.search); return false; }
   return true;

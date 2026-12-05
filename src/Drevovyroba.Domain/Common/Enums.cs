@@ -1,9 +1,7 @@
 namespace Drevovyroba.Domain.Common;
 
-/// <summary>Role uživatele (RBAC).</summary>
 public enum Role { Customer, Owner, Operator, Driver }
 
-/// <summary>Typ výrobku = zároveň typ výroby stroje.</summary>
 public enum ProductType { Logs, Briquettes, Pellets }
 
 public enum OrderStatus { Prijato, VeVyrobe, CekaNaMaterial, PripravenoKZavozu, NaCeste, Doruceno, Zruseno }
@@ -28,7 +26,6 @@ public enum Channel { Sms, Email }
 
 public enum Severity { Info, Warning, Critical }
 
-/// <summary>České popisky výčtů pro UI.</summary>
 public static class EnumTexts
 {
     public static string Text(this Role r) => r switch

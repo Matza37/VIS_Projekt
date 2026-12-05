@@ -4,10 +4,6 @@ using System.Text.Json.Nodes;
 
 namespace Drevovyroba.Data.Json;
 
-/// <summary>
-/// Souborové úložiště: data/json/&lt;tabulka&gt;.json + _sequences.json.
-/// Tabulky se načítají při prvním přístupu a zapisují při Commit přes dočasný soubor a přejmenování.
-/// </summary>
 public sealed class JsonFileStore
 {
     public static readonly JsonSerializerOptions Options = new()
@@ -41,7 +37,6 @@ public sealed class JsonFileStore
         Directory.CreateDirectory(directory);
     }
 
-
     public IEnumerable<T> Table<T>(string table) where T : IJsonRecord => Load(table).Cast<T>();
 
     private List<IJsonRecord> Load(string table)
@@ -73,8 +68,6 @@ public sealed class JsonFileStore
 
     public void DeleteWhere(string table, Func<IJsonRecord, bool> predicate) { Load(table).RemoveAll(r => predicate(r)); _dirty.Add(table); }
 
-    // ---------- čítače (_sequences.json) ----------
-
     private JsonObject Sequences()
     {
         if (_sequences is not null) return _sequences;
@@ -85,7 +78,6 @@ public sealed class JsonFileStore
         return _sequences;
     }
 
-    /// <summary>Další volné Id tabulky (obdoba serial v PostgreSQL).</summary>
     public int NextId(string table)
     {
         var ids = Sequences()["ids"]!.AsObject();
@@ -95,7 +87,6 @@ public sealed class JsonFileStore
         return last + 1;
     }
 
-    /// <summary>Číselná řada dokladů (OBJ, PR) pro daný rok.</summary>
     public int NextDocument(string name, int year)
     {
         var docs = Sequences()["documents"]!.AsObject();
@@ -106,7 +97,6 @@ public sealed class JsonFileStore
         return next;
     }
 
-    /// <summary>Atomický zápis změněných souborů (temp → rename).</summary>
     public void Save()
     {
         foreach (var table in _dirty)
@@ -124,7 +114,6 @@ public sealed class JsonFileStore
         File.Move(temp, path, overwrite: true);
     }
 
-    /// <summary>Smaže všechna data (obnova demo dat).</summary>
     public static void Clear(string directory)
     {
         if (!Directory.Exists(directory)) return;

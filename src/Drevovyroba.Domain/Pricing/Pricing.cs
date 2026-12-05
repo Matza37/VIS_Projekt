@@ -2,14 +2,12 @@ using Drevovyroba.Domain.Common;
 
 namespace Drevovyroba.Domain.Pricing;
 
-/// <summary>Strategy – cena dopravy.</summary>
 public interface IShippingPriceStrategy
 {
     Money Calculate(decimal distanceKm);
     string Description { get; }
 }
 
-/// <summary>Doprava zdarma do 10 km, jinak 25 Kč za každý (zaokrouhlený) km.</summary>
 public sealed class DistanceShippingStrategy : IShippingPriceStrategy
 {
     public const decimal FreeKm = 10m;
@@ -21,14 +19,12 @@ public sealed class DistanceShippingStrategy : IShippingPriceStrategy
     public string Description => $"zdarma do {FreeKm:N0} km, jinak {PricePerKm:N0} Kč/km";
 }
 
-/// <summary>Strategy – slevová politika.</summary>
 public interface IDiscountPolicy
 {
     string Name { get; }
     Money Calculate(Money goods);
 }
 
-/// <summary>Množstevní sleva 5 % ze zboží.</summary>
 public sealed class QuantityDiscount : IDiscountPolicy
 {
     public const decimal ThresholdKg = 2_000m;
@@ -37,7 +33,6 @@ public sealed class QuantityDiscount : IDiscountPolicy
     public Money Calculate(Money goods) => goods.Percent(Percent);
 }
 
-/// <summary>Special Case – žádná sleva (místo null).</summary>
 public sealed class NoDiscount : IDiscountPolicy
 {
     public static readonly NoDiscount Instance = new();
@@ -51,7 +46,6 @@ public sealed record PriceBreakdown(Money Goods, Money Shipping, Money Discount,
     public Money Total => Goods.Subtract(Discount).Add(Shipping);
 }
 
-/// <summary>Výpočet ceny objednávky (zboží − sleva + doprava).</summary>
 public sealed class PriceCalculator(IShippingPriceStrategy shipping)
 {
     public PriceCalculator() : this(new DistanceShippingStrategy()) { }

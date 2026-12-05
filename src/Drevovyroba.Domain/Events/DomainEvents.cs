@@ -8,10 +8,6 @@ public sealed record AuditEntry(string Action, string Entity, BaseEntity? Target
 public sealed record OwnerAlert(Severity Severity, string Text);
 public sealed record CustomerMessage(Customer Customer, Order? Order, string Text);
 
-/// <summary>
-/// Doménová událost. Každý pozorovatel si z ní vezme, co potřebuje:
-/// audit (<see cref="AuditObserver"/>), upozornění vlastníka, zprávy zákazníkům.
-/// </summary>
 public abstract record DomainEvent(int? UserId)
 {
     public virtual IEnumerable<AuditEntry> Audit => [];
@@ -19,13 +15,11 @@ public abstract record DomainEvent(int? UserId)
     public virtual IEnumerable<CustomerMessage> CustomerMessages => [];
 }
 
-/// <summary>Pozorovatel (Observer).</summary>
 public interface IDomainEventObserver
 {
     void Handle(DomainEvent domainEvent, IUnitOfWork uow);
 }
 
-/// <summary>Subjekt (Observer) – rozesílá události registrovaným pozorovatelům.</summary>
 public sealed class DomainEventPublisher
 {
     private readonly List<IDomainEventObserver> _observers = [];
@@ -39,8 +33,6 @@ public sealed class DomainEventPublisher
         foreach (var o in _observers) o.Handle(domainEvent, uow);
     }
 }
-
-// ---------- Objednávky ----------
 
 public sealed record OrderCreatedEvent(int? UserId, Order Order, string Scenario, SupplyRequest? Proposal) : DomainEvent(UserId)
 {
@@ -64,7 +56,6 @@ public sealed record OrderStatusChangedEvent(int? UserId, Order Order, OrderStat
     public override IEnumerable<AuditEntry> Audit => [new("ORDER_STATUS_CHANGED", "orders", Order, OldStatus.ToString(), Order.Status.ToString())];
 }
 
-/// <summary>UC-21 – objednávka dostala pozdější termín nebo je ohrožená.</summary>
 public sealed record OrderRescheduledEvent(int? UserId, Order Order, DateOnly OldDate, string Reason) : DomainEvent(UserId)
 {
     public override IEnumerable<AuditEntry> Audit =>
@@ -74,8 +65,6 @@ public sealed record OrderRescheduledEvent(int? UserId, Order Order, DateOnly Ol
     public override IEnumerable<CustomerMessage> CustomerMessages =>
         [new(Order.Customer, Order, $"Dřevovýroba: nový předpokládaný termín doručení objednávky {Order.Number} je {Order.EstimatedDelivery:d.M.yyyy}.")];
 }
-
-// ---------- Sklad ----------
 
 public sealed record StockAdjustedEvent(int? UserId, string Entity, BaseEntity Target, string Name, decimal OldKg, decimal NewKg, string Reason)
     : DomainEvent(UserId)
@@ -89,8 +78,6 @@ public sealed record MinimumStockEvent(int? UserId, IReadOnlyList<string> Findin
     public override OwnerAlert? OwnerAlert => Findings.Count == 0 ? null
         : new(Severity.Warning, "Kontrola minimálních zásob: " + string.Join("; ", Findings));
 }
-
-// ---------- Výroba ----------
 
 public sealed record ProductionStartedEvent(int? UserId, ProductionTask Task) : DomainEvent(UserId)
 {
@@ -141,8 +128,6 @@ public sealed record MachineRepairedEvent(int? UserId, Machine Machine, Producti
     public override OwnerAlert? OwnerAlert => new(Severity.Info,
         $"Stroj {Machine.Code} {Machine.Name} je opět v provozu" + (ResumedTask is null ? "." : $", pokračuje úkol {ResumedTask.Number}."));
 }
-
-// ---------- Logistika ----------
 
 public sealed record LoadingConfirmedEvent(int? UserId, PickupTask Task, bool ProductionImpacted, SupplyRequest? NewProposal)
     : DomainEvent(UserId)

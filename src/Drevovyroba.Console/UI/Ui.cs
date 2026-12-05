@@ -4,13 +4,11 @@ using Drevovyroba.Domain.Dtos;
 
 namespace Drevovyroba.ConsoleApp.UI;
 
-/// <summary>Pomocné metody konzolového UI: hlavička, tabulky, barvy, bezpečné čtení vstupu.</summary>
 public static class Ui
 {
     public static readonly CultureInfo Cz = CultureInfo.GetCultureInfo("cs-CZ");
     private const int Width = 92;
 
-    /// <summary>Funkce vracející text hlavičky (uživatel, úložiště, čas, stroj).</summary>
     public static Func<(string Left1, string Right1, string Left2, string Right2)>? HeaderProvider { get; set; }
 
     public static void Screen(string title)
@@ -46,7 +44,6 @@ public static class Ui
     public static void Info(string t) => Color(ConsoleColor.Cyan, t);
     public static void Error(string t) => Color(ConsoleColor.Red, "✘ " + t);
 
-    /// <summary>Výsledek akce + žlutý blok „Změny v úložišti“ (stav systému po ukončení UC).</summary>
     public static void Result(OperationResult r)
     {
         Success(r.Message);
@@ -75,8 +72,6 @@ public static class Ui
     public static string Czk(decimal v) => v.ToString("N0", Cz) + " Kč";
     public static string Time(DateTime? t) => t?.ToString("HH:mm") ?? "–";
     public static string Date(DateOnly d) => d.ToString("ddd d.M.yyyy", Cz);
-
-    // ---------- vstup ----------
 
     public static string? ReadLine(string prompt)
     {
@@ -122,7 +117,6 @@ public static class Ui
         return s is "a" or "ano" or "y";
     }
 
-    /// <summary>Volba v menu – číslice, písmeno nebo funkční klávesa (F5, F8, ESC).</summary>
     public static string ReadChoice(string prompt = "Volba")
     {
         Console.Write($"{prompt}: ");
@@ -153,7 +147,6 @@ public static class Ui
         Console.WriteLine();
     }
 
-    /// <summary>Spustí akci a doménovou chybu zobrazí jako bezpečnou hlášku.</summary>
     public static void Try(Action action)
     {
         try { action(); }

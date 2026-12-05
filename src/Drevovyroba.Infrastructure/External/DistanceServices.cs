@@ -6,7 +6,6 @@ using Drevovyroba.Domain.External;
 
 namespace Drevovyroba.Infrastructure.External;
 
-/// <summary>Service Stub mapové služby – tabulka obcí, jinak 30 km; doba = km / 50 km/h.</summary>
 public sealed class DistanceServiceStub : IDistanceService
 {
     private static readonly Dictionary<string, decimal> Cities = new()
@@ -32,7 +31,6 @@ public sealed class DistanceServiceStub : IDistanceService
     }
 }
 
-/// <summary>Simulované externí mapové API – vrací vlastní formát { distance_m, duration_s } podle PSČ.</summary>
 public sealed class FakeMapApi
 {
     public string GetRoute(string fromZip, string toZip)
@@ -48,12 +46,11 @@ public sealed class FakeMapApi
             _ => 15m + int.Parse(toZip) % 70
         };
         var meters = (int)(km * 1000);
-        var seconds = (int)(km / 50m * 3600m * 1.1m); // +10 % na provoz
+        var seconds = (int)(km / 50m * 3600m * 1.1m);
         return new JsonObject { ["origin"] = fromZip, ["destination"] = toZip, ["distance_m"] = meters, ["duration_s"] = seconds, ["status"] = "OK" }.ToJsonString();
     }
 }
 
-/// <summary>Mapper – převod odpovědi externího API na doménový <see cref="DistanceQuote"/>.</summary>
 public static class DistanceMapper
 {
     public static DistanceQuote FromApi(string json)
@@ -66,10 +63,9 @@ public static class DistanceMapper
     }
 }
 
-/// <summary>Gateway – zapouzdřuje přístup k externí mapové službě.</summary>
 public sealed class DistanceGateway(FakeMapApi api) : IDistanceService
 {
-    public const string DepotZip = "73801"; // sklad firmy (Frýdek-Místek)
+    public const string DepotZip = "73801";
     public string Mode => "GATEWAY";
     public DistanceQuote GetDistance(Address address) => DistanceMapper.FromApi(api.GetRoute(DepotZip, address.Zip));
 }

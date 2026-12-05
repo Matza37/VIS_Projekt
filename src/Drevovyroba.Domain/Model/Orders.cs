@@ -2,7 +2,6 @@ using Drevovyroba.Domain.Common;
 
 namespace Drevovyroba.Domain.Model;
 
-/// <summary>Položka objednávky (Dependent Mapping – order_items nemá vlastní životní cyklus).</summary>
 public sealed class OrderItem
 {
     public int Id { get; internal set; }
@@ -30,7 +29,6 @@ public sealed class OrderItem
     public Money Subtotal => UnitPrice.Multiply(Quantity);
 }
 
-/// <summary>Objednávka zákazníka (agregát: Order + OrderItem). Stavové přechody hlídá <see cref="EnsureTransition"/>.</summary>
 public class Order : BaseEntity
 {
     public const decimal MaxWeightKg = 20_000m;
@@ -53,7 +51,6 @@ public class Order : BaseEntity
     internal List<OrderItem> ItemList { get; } = [];
     public IReadOnlyList<OrderItem> Items => ItemList;
 
-    // Lazy Load zákazníka – mapper předá jen funkci pro načtení.
     private Customer? _customer;
     private Func<Customer>? _customerLoader;
     private int _customerId;
@@ -98,7 +95,6 @@ public class Order : BaseEntity
         return item;
     }
 
-    /// <summary>Kolik kg kterého výrobku objednávka potřebuje (položky stejného výrobku sečtené).</summary>
     public Dictionary<Product, decimal> RequiredProducts() =>
         ItemList.GroupBy(i => i.Product).ToDictionary(g => g.Key, g => g.Sum(i => i.WeightKg));
 
@@ -110,7 +106,6 @@ public class Order : BaseEntity
         TotalPrice = goods.Subtract(discount).Add(shipping);
     }
 
-    /// <summary>UC-01 krok 6 / 3.6 / 3a.5: potvrzení objednávky ve výchozím stavu podle scénáře.</summary>
     public void Confirm(OrderStatus initialStatus, DeliveryEstimate estimate)
     {
         if (ItemList.Count == 0) throw new DomainException("Objednávka musí obsahovat aspoň jednu položku.");
@@ -123,7 +118,6 @@ public class Order : BaseEntity
 
     public void MarkInProduction() => ChangeStatus(OrderStatus.VeVyrobe, OrderStatus.CekaNaMaterial);
 
-    /// <summary>UC-14 krok 5: objednávka je připravena, pokud už nečeká na žádnou výrobu.</summary>
     public bool TryMarkReadyForDelivery(int openProductionTasks)
     {
         if (Status != OrderStatus.VeVyrobe || openProductionTasks > 0) return false;
@@ -134,7 +128,6 @@ public class Order : BaseEntity
     public void MarkOnTheWay() => ChangeStatus(OrderStatus.NaCeste, OrderStatus.Prijato, OrderStatus.PripravenoKZavozu);
     public void MarkDelivered() => ChangeStatus(OrderStatus.Doruceno, OrderStatus.NaCeste);
 
-    /// <summary>UC-19 alt.: doručení se přesouvá – objednávka se vrací ze trasy.</summary>
     public void ReturnFromRoute(DateOnly newDate)
     {
         ChangeStatus(OrderStatus.PripravenoKZavozu, OrderStatus.NaCeste);

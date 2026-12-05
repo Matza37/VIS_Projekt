@@ -4,10 +4,6 @@ namespace Drevovyroba.Infrastructure.Configuration;
 
 public enum StorageKind { Sql, Json }
 
-/// <summary>
-/// Singleton – konfigurace aplikace ze sdíleného souboru appsettings.json v kořeni repozitáře.
-/// Parametry příkazové řádky (--storage json, --external gateway) mají přednost.
-/// </summary>
 public sealed class AppConfig
 {
     private static AppConfig? _instance;
@@ -62,13 +58,12 @@ public sealed class AppConfig
     private static StorageKind ParseStorage(string s) =>
         s.Trim().Equals("json", StringComparison.OrdinalIgnoreCase) ? StorageKind.Json : StorageKind.Sql;
 
-    /// <summary>Kořen repozitáře (složka s Drevovyroba.slnx, v publikované verzi drevovyroba.root) – web i konzole tak sdílí data/json a logs.</summary>
     private static string FindRoot()
     {
         foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
             for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
                 if (File.Exists(Path.Combine(dir.FullName, "Drevovyroba.slnx")) || File.Exists(Path.Combine(dir.FullName, "drevovyroba.root")))
                     return dir.FullName;
-        return AppContext.BaseDirectory; // publikovaná verze: vše vedle .exe
+        return AppContext.BaseDirectory;
     }
 }

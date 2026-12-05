@@ -4,7 +4,6 @@ using Drevovyroba.Infrastructure;
 
 namespace Drevovyroba.ConsoleApp.Screens;
 
-/// <summary>Diagnostika – ukázka vzorů „na jedno kliknutí“ pro obhajobu.</summary>
 public sealed class DiagnosticsScreens(Session s)
 {
     private DiagnosticsService D => s.App.Diagnostics;

@@ -4,7 +4,6 @@ using Drevovyroba.Domain.Model;
 
 namespace Drevovyroba.Domain.Services;
 
-/// <summary>Převod doménových objektů na DTO pro UI.</summary>
 internal static class DtoMapper
 {
     public static ProductDto ToDto(this Product p) => new(p.Id, p.Name, p.Type.ToString(), p.Type.Text(), p.Description, p.SaleUnit,

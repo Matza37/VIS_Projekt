@@ -9,14 +9,10 @@ using Drevovyroba.Domain.Security;
 
 namespace Drevovyroba.Domain.Services;
 
-/// <summary>Fasáda UC-01 Vytvoření objednávky, UC-02 Stav objednávky, UC-06 Správa objednávek.</summary>
 public sealed class OrderService(ServiceContext context) : ApplicationService(context)
 {
     private sealed record OrderDraft(Order Order, DistanceQuote Distance, StockCheckResult Check, DeliveryEstimate Estimate, PriceBreakdown Price);
 
-    // ---------------- UC-01 ----------------
-
-    /// <summary>UC-01 kroky 1–4 (alt. 3.1–3.4, 3a.1–3a.3): kalkulace termínu a ceny. Nic se neukládá.</summary>
     public OrderQuoteDto CreateQuote(CurrentUser user, QuoteRequestDto request) => Run(nameof(CreateQuote), uow =>
     {
         AuthorizationService.Require(user, Role.Customer);
@@ -27,7 +23,6 @@ public sealed class OrderService(ServiceContext context) : ApplicationService(co
         return quote;
     });
 
-    /// <summary>UC-01 kroky 5–6 (alt. 3.5–3.6, 3a.4–3a.5): závazné potvrzení objednávky.</summary>
     public OrderPlacedDto PlaceOrder(CurrentUser user, PlaceOrderDto dto) => Run(nameof(PlaceOrder), uow =>
     {
         AuthorizationService.Require(user, Role.Customer);
@@ -37,7 +32,6 @@ public sealed class OrderService(ServiceContext context) : ApplicationService(co
 
         var customer = ResolveCustomer(uow, user, cached.Request.CustomerId);
         var number = DocumentNumberGenerator.Instance.NextOrderNumber(uow, Clock.Now.Year);
-        // Souběh: stav skladu se ověří znovu se zámkem řádků produktů.
         var draft = BuildDraft(uow, customer, cached.Request, user, number, forUpdate: true);
         if (draft.Check.Scenario.ToString() != cached.Quote.Scenario || draft.Estimate.Date > cached.Quote.EstimatedDelivery)
             throw new DomainException("Stav skladu se mezitím změnil. Vytvořte prosím novou kalkulaci a zkontrolujte termín.");
@@ -52,7 +46,6 @@ public sealed class OrderService(ServiceContext context) : ApplicationService(co
         order.Confirm(initial, draft.Estimate);
         uow.Orders.Add(order);
 
-        // Rezervace volných výrobků, zbytek = úkoly výroby (jeden úkol na výrobek).
         var notes = new List<string>();
         foreach (var p in draft.Check.Products)
             p.Product.Reserve(p.ReservableKg);
@@ -84,7 +77,6 @@ public sealed class OrderService(ServiceContext context) : ApplicationService(co
         if (string.IsNullOrWhiteSpace(request.Phone)) throw new DomainException("Telefon je povinný.");
         var address = new Address(request.Street, request.City, request.Zip);
 
-        // Krok 2: vzdálenost od mapové služby (Gateway / Service Stub).
         var distance = Context.Distance.GetDistance(address);
 
         var ids = request.Items.Select(i => i.ProductId).Distinct().ToList();
@@ -104,11 +96,9 @@ public sealed class OrderService(ServiceContext context) : ApplicationService(co
             order.AddItem(product, item.Quantity, dims, config);
         }
 
-        // Krok 3 / 3.1–3.2 / 3a.1–3a.2: kontrola skladu výrobků a surovin.
         var openTasks = uow.ProductionTasks.GetOpen();
         var check = Inventory.CheckProducts(order.RequiredProducts(), Inventory.QueuedDemand(openTasks));
 
-        // Krok 4 / 3.4 / 3a.3: výpočet termínu (Strategy) a ceny.
         var productionKg = check.MissingProducts.GroupBy(p => p.Product.Type).ToDictionary(g => g.Key, g => g.Sum(p => p.MissingKg));
         var ctx = EstimateContextBuilder.Build(uow, Today, productionKg, openTasks, check.MissingMaterials.Select(m => m.Material));
         var estimate = Context.Estimator.Estimate(check.Scenario, ctx);
@@ -144,8 +134,6 @@ public sealed class OrderService(ServiceContext context) : ApplicationService(co
         return uow.Customers.GetById(customerId.Value) ?? throw new NotFoundException("Zákazník nenalezen.");
     }
 
-    // ---------------- UC-02 / UC-06 ----------------
-
     public IReadOnlyList<OrderSummaryDto> GetMyOrders(CurrentUser user) => Run(nameof(GetMyOrders), uow =>
     {
         AuthorizationService.Require(user, Role.Customer);
@@ -162,7 +150,6 @@ public sealed class OrderService(ServiceContext context) : ApplicationService(co
     {
         AuthorizationService.Require(user, Role.Customer);
         var o = uow.Orders.GetById(orderId) ?? throw new NotFoundException("Objednávka nenalezena.");
-        // Zákazník smí vidět jen své objednávky.
         if (user.Role == Role.Customer && o.CustomerId != user.Id) throw new AuthorizationException("Tato objednávka vám nepatří.");
         var messages = uow.CommunicationLogs.GetByOrder(o.Id).OrderByDescending(m => m.SentAt)
             .Select(m => new MessageDto(m.SentAt, m.Channel.ToString(), m.Text)).ToList();
@@ -173,7 +160,6 @@ public sealed class OrderService(ServiceContext context) : ApplicationService(co
             o.ShippingPrice.Amount, o.Discount.Amount, o.Items.Select(i => i.ToDto()).ToList(), messages, production, deliveryText);
     });
 
-    /// <summary>UC-06: zrušení objednávky – uvolní rezervace výrobků a zruší úkoly výroby ve frontě.</summary>
     public OperationResult CancelOrder(CurrentUser user, int orderId) => Run(nameof(CancelOrder), uow =>
     {
         AuthorizationService.Require(user, Role.Owner);

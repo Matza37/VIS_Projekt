@@ -5,7 +5,6 @@ using NpgsqlTypes;
 
 namespace Drevovyroba.Data.Sql;
 
-/// <summary>Singleton – drží connection string a vytváří připojení k PostgreSQL.</summary>
 public sealed class DbConnectionFactory
 {
     private static DbConnectionFactory? _instance;
@@ -29,7 +28,6 @@ public sealed class DbConnectionFactory
     }
 }
 
-/// <summary>Posledních N provedených SQL příkazů s parametry (pro menu Diagnostika).</summary>
 public static class SqlCommandLog
 {
     private static readonly ConcurrentQueue<string> _entries = new();
@@ -57,7 +55,6 @@ public static class SqlCommandLog
     };
 }
 
-/// <summary>Načtený řádek tabulky (sloupec → hodnota) s typovými přístupy.</summary>
 public sealed class Row(Dictionary<string, object?> values)
 {
     public object? this[string column] => values.TryGetValue(column, out var v) && v is not DBNull ? v : null;
@@ -75,20 +72,14 @@ public sealed class Row(Dictionary<string, object?> values)
     public T Enum<T>(string c) where T : struct, System.Enum => System.Enum.Parse<T>(Str(c));
 }
 
-/// <summary>Hodnota pro sloupec typu jsonb (Serialized LOB).</summary>
 public sealed record JsonbValue(string? Json);
 
-/// <summary>
-/// Řádek k zápisu. Hodnota může být Func&lt;object?&gt; – cizí klíč na entitu, která dostane Id až při vložení.
-/// </summary>
 public sealed class TableRow(string table, Action<int>? setId = null)
 {
     public string Table { get; } = table;
     public Dictionary<string, object?> Values { get; } = new();
     public Action<int>? SetId { get; } = setId;
-    /// <summary>Id se nepřiděluje sekvencí, ale přebírá od předka (Class Table Inheritance).</summary>
     public bool IdFromParent { get; init; }
-    /// <summary>Řádek se jen vkládá s novou entitou, při změnách se neporovnává (např. receptura).</summary>
     public bool InsertOnly { get; init; }
 
     public TableRow Set(string column, object? value) { Values[column] = value; return this; }
@@ -101,7 +92,6 @@ public sealed class TableRow(string table, Action<int>? setId = null)
 
 internal static class SqlValue
 {
-    /// <summary>Převod hodnoty z domény na parametr Npgsql.</summary>
     public static NpgsqlParameter Param(string name, object? value) => value switch
     {
         null => new NpgsqlParameter(name, DBNull.Value),

@@ -6,9 +6,6 @@ using Drevovyroba.Domain.Security;
 using Drevovyroba.Infrastructure;
 using Drevovyroba.Infrastructure.Configuration;
 
-// IS Dřevovýroba – konzolová aplikace pro vlastníka, operátory a řidiče.
-// Parametry: --storage sql|json   --external stub|gateway   --reset (obnoví demo data)
-
 Console.OutputEncoding = Encoding.UTF8;
 Console.InputEncoding = Encoding.UTF8;
 
@@ -40,7 +37,6 @@ try
 {
     while (true)
     {
-        // UC-27 Přihlášení
         Ui.Screen("PŘIHLÁŠENÍ [UC-27]");
         Console.WriteLine(" Demo účty: vlastnik, operator1, operator2, ridic1, ridic2 (heslo Heslo123!)");
         Console.WriteLine(" Prázdný login = konec aplikace.\n");
@@ -72,7 +68,6 @@ try
 }
 catch (EndOfStreamException)
 {
-    // konec vstupu (např. přesměrovaný vstup při testu)
 }
 return 0;
 

@@ -7,7 +7,6 @@ using Drevovyroba.Domain.Security;
 
 namespace Drevovyroba.Domain.Services;
 
-/// <summary>Fasáda UC-11, UC-12–15 a UC-23 (výroba a stroje).</summary>
 public sealed class ProductionService(ServiceContext context) : ApplicationService(context)
 {
     public IReadOnlyList<MachineDto> GetMachines(CurrentUser user) => Run(nameof(GetMachines), uow =>
@@ -16,7 +15,6 @@ public sealed class ProductionService(ServiceContext context) : ApplicationServi
         return uow.Machines.GetAll().OrderBy(m => m.Id).Select(m => m.ToDto()).ToList();
     });
 
-    /// <summary>UC-12: fronta úkolů pro typ zvoleného stroje (vysoká priorita první).</summary>
     public IReadOnlyList<ProductionTaskDto> GetQueue(CurrentUser user, int? machineId) => Run(nameof(GetQueue), uow =>
     {
         AuthorizationService.Require(user, Role.Operator);
@@ -34,7 +32,6 @@ public sealed class ProductionService(ServiceContext context) : ApplicationServi
         return uow.ProductionTasks.GetActiveOnMachine(machineId)?.ToDto();
     });
 
-    /// <summary>UC-13: zahájení výroby – přiřazení stroje a operátora, rezervace surovin podle receptury.</summary>
     public OperationResult StartTask(CurrentUser user, int machineId, int taskId) => Run(nameof(StartTask), uow =>
     {
         AuthorizationService.Require(user, Role.Operator);
@@ -45,7 +42,7 @@ public sealed class ProductionService(ServiceContext context) : ApplicationServi
         var op = uow.Employees.GetById(user.Id ?? 0) ?? throw new DomainException("Operátor nenalezen.");
 
         foreach (var (material, kg) in task.Product.RequiredRawMaterials(task.PlannedKg))
-            material.Reserve(kg); // při nedostatku DomainException → zahájení se odmítne
+            material.Reserve(kg);
         task.Start(machine, op, Clock.Now);
         if (task.Order is { Status: OrderStatus.CekaNaMaterial } order)
         {
@@ -56,7 +53,6 @@ public sealed class ProductionService(ServiceContext context) : ApplicationServi
         return Result($"Výroba {task.Number} zahájena na stroji {machine.Code} {machine.Name}, odhad konce {task.EstimatedEnd:HH:mm}.", Complete(uow));
     });
 
-    /// <summary>UC-14: ukončení výroby a naskladnění (alt. 3.1–3.5: vyrobeno méně → nový úkol s vysokou prioritou).</summary>
     public OperationResult FinishTask(CurrentUser user, int machineId, decimal actualKg) => Run(nameof(FinishTask), uow =>
     {
         AuthorizationService.Require(user, Role.Operator);
@@ -64,17 +60,17 @@ public sealed class ProductionService(ServiceContext context) : ApplicationServi
         if (task is not { Status: ProductionStatus.Probiha }) throw new DomainException("Na stroji neběží žádná výroba.");
 
         var reservedRaw = task.Product.RequiredRawMaterials(task.PlannedKg);
-        var result = task.Finish(actualKg, Clock.Now);                     // krok 3
-        task.Product.AddStock(result.ActualKg);                             // krok 4
-        foreach (var (material, kg) in reservedRaw) material.ConsumeReserved(kg); // celá rezervace (ztráta = rozdíl)
+        var result = task.Finish(actualKg, Clock.Now);
+        task.Product.AddStock(result.ActualKg);
+        foreach (var (material, kg) in reservedRaw) material.ConsumeReserved(kg);
 
         var warnings = new List<string>();
         ProductionTask? remainder = null;
         var order = task.Order;
         if (order is { IsClosed: false })
         {
-            task.Product.Reserve(result.ActualKg);                          // krok 5
-            if (result.HasLoss)                                             // alt. 3.4–3.5
+            task.Product.Reserve(result.ActualKg);
+            if (result.HasLoss)
             {
                 remainder = task.CreateRemainder(DocumentNumberGenerator.Instance.NextTaskNumber(uow, Clock.Now.Year), result.LossKg);
                 uow.ProductionTasks.Add(remainder);
@@ -93,7 +89,6 @@ public sealed class ProductionService(ServiceContext context) : ApplicationServi
         return Result(msg, Complete(uow), warnings);
     });
 
-    /// <summary>UC-15: nahlášení poruchy (hlavní průběh) nebo zdržení (alt. 3.1–3.5).</summary>
     public OperationResult ReportFault(CurrentUser user, int machineId, FaultType type, int? minutes, string? description) => Run(nameof(ReportFault), uow =>
     {
         AuthorizationService.Require(user, Role.Operator);
@@ -106,21 +101,20 @@ public sealed class ProductionService(ServiceContext context) : ApplicationServi
 
         if (type == FaultType.FatalniPorucha)
         {
-            machine.ReportBreakdown();                                      // krok 4
+            machine.ReportBreakdown();
             task.Pause();
             var affected = AffectedOrders(uow, machine, task);
-            foreach (var o in affected) o.MarkAtRisk();                     // krok 5
-            uow.AddEvent(new MachineBreakdownEvent(user.Id, machine, task, affected, log.Description!)); // krok 6 (Observer)
+            foreach (var o in affected) o.MarkAtRisk();
+            uow.AddEvent(new MachineBreakdownEvent(user.Id, machine, task, affected, log.Description!));
             return Result($"Stroj {machine.Code} {machine.Name} je v poruše, výroba {task.Number} pozastavena. Vlastník byl upozorněn.",
                 Complete(uow), affected.Select(o => $"Ohrožená objednávka {o.Number} – termín se upřesňuje."));
         }
 
-        task.Delay(log.DelayMinutes!.Value);                                // alt. 3.4–3.5
+        task.Delay(log.DelayMinutes!.Value);
         uow.AddEvent(new MachineDelayEvent(user.Id, machine, task, type, log.DelayMinutes.Value));
         return Result($"Zdržení {log.DelayMinutes} min zapsáno. Nový odhad konce výroby {task.Number}: {task.EstimatedEnd:HH:mm}.", Complete(uow));
     });
 
-    /// <summary>UC-23: obnovení provozu stroje – pozastavená výroba pokračuje, objednávky ztratí příznak ohrožení.</summary>
     public OperationResult RepairMachine(CurrentUser user, int machineId) => Run(nameof(RepairMachine), uow =>
     {
         AuthorizationService.Require(user, Role.Operator);
@@ -150,7 +144,6 @@ public sealed class ProductionService(ServiceContext context) : ApplicationServi
             commit, warnings.Append("Pro přepočet termínů spusťte UC-21 (menu vlastníka 7)."));
     });
 
-    /// <summary>UC-11: mimořádná priorita výrobě.</summary>
     public OperationResult SetPriority(CurrentUser user, int taskId, Priority priority) => Run(nameof(SetPriority), uow =>
     {
         AuthorizationService.Require(user, Role.Owner);
@@ -159,7 +152,6 @@ public sealed class ProductionService(ServiceContext context) : ApplicationServi
         return Result($"Úkol {t.Number} má prioritu {priority.Text()}.", Complete(uow));
     });
 
-    /// <summary>Objednávky navázané na úkol a na frontu daného typu (pokud žádný jiný stroj typu nejede).</summary>
     private static List<Order> AffectedOrders(IUnitOfWork uow, Machine machine, ProductionTask task)
     {
         var type = machine.ProductionType;

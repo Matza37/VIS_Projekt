@@ -10,7 +10,6 @@ using Drevovyroba.Infrastructure.Seeding;
 
 namespace Drevovyroba.Infrastructure;
 
-/// <summary>Výběr úložiště podle konfigurace (vrací konkrétní Abstract Factory).</summary>
 public static class RepositoryFactory
 {
     public static IDataStoreFactory Create(AppConfig config) => config.Storage == StorageKind.Json
@@ -18,10 +17,6 @@ public static class RepositoryFactory
         : new SqlDataStoreFactory(config.ConnectionString);
 }
 
-/// <summary>
-/// Kompozice aplikace (composition root) – sdílí ji web i konzole.
-/// Vytvoří úložiště, externí služby, pozorovatele a všechny fasády BL.
-/// </summary>
 public sealed class AppServices
 {
     public AppConfig Config { get; }
@@ -45,7 +40,6 @@ public sealed class AppServices
     public AppServices(AppConfig config)
     {
         Config = config;
-        // Jednotné české formátování čísel a dat v UI (konzole i web)
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("cs-CZ");
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("cs-CZ");
         Logger = new AppLogger(config.LogDirectory);
@@ -53,7 +47,6 @@ public sealed class AppServices
         External = new ExternalServices(Logger, config.ExternalServices.Equals("gateway", StringComparison.OrdinalIgnoreCase));
         DataStore = RepositoryFactory.Create(config);
 
-        // Observer: registrace pozorovatelů doménových událostí
         Publisher.Subscribe(new AuditObserver(Clock));
         Publisher.Subscribe(new OwnerNotificationObserver());
         Publisher.Subscribe(new CustomerNotificationObserver(External, Clock));
@@ -71,7 +64,6 @@ public sealed class AppServices
         Diagnostics = new DiagnosticsService(this);
     }
 
-    /// <summary>Při prvním spuštění (nebo s --reset) vytvoří schéma a demo data.</summary>
     public void EnsureData()
     {
         if (!Config.ResetData && DataStore.HasData()) return;

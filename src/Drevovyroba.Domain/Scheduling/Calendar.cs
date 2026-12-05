@@ -1,6 +1,5 @@
 namespace Drevovyroba.Domain.Scheduling;
 
-/// <summary>Pracovní dny Po–Pá (svátky se ignorují).</summary>
 public static class WorkCalendar
 {
     public static bool IsWorkingDay(DateOnly d) => d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
@@ -20,7 +19,6 @@ public static class WorkCalendar
     }
 }
 
-/// <summary>Pracovní doba (Value Object). Rozvoz 7:00–16:00, výroba 6:00–14:00.</summary>
 public sealed record WorkingHours(TimeOnly Start, TimeOnly End)
 {
     public static readonly WorkingHours Delivery = new(new TimeOnly(7, 0), new TimeOnly(16, 0));
@@ -36,6 +34,5 @@ public sealed record WorkingHours(TimeOnly Start, TimeOnly End)
         return t >= Start && t <= End;
     }
 
-    /// <summary>Doba jízdy v minutách při průměrné rychlosti 50 km/h.</summary>
     public static int DriveMinutes(decimal km) => (int)Math.Ceiling(km / AverageSpeedKmh * 60m);
 }

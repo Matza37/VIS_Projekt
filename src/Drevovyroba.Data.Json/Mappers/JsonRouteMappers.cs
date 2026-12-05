@@ -4,7 +4,6 @@ using Drevovyroba.Domain.Persistence;
 
 namespace Drevovyroba.Data.Json.Mappers;
 
-/// <summary>Inheritance Mappers pro Single Table Inheritance (route_tasks.json, taskType "D"/"P"). Template Method.</summary>
 internal abstract class JsonRouteTaskMapperBase(JsonUnitOfWork uow)
 {
     protected JsonUnitOfWork Uow { get; } = uow;

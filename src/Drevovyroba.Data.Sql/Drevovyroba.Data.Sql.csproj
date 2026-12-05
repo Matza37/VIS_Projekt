@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- DAL: PostgreSQL přes ADO.NET (Npgsql). Data Mapper + Unit of Work + Identity Map. Bez Entity Frameworku. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

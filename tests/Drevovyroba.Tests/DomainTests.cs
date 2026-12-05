@@ -5,7 +5,6 @@ using Drevovyroba.Domain.Scheduling;
 
 namespace Drevovyroba.Tests;
 
-/// <summary>Jednotkové testy doménové logiky (bez úložiště).</summary>
 public class DomainTests
 {
     [Theory]
@@ -46,8 +45,8 @@ public class DomainTests
         };
         var est = new DeliveryEstimator();
         Assert.Equal(new DateOnly(2026, 12, 1), est.Estimate(StockScenario.InStock, ctx).Date);
-        Assert.Equal(new DateOnly(2026, 12, 2), est.Estimate(StockScenario.ProductionNeeded, ctx).Date);   // 1 den výroby + 1
-        Assert.Equal(new DateOnly(2026, 12, 5).AddDays(2), est.Estimate(StockScenario.MaterialNeeded, ctx).Date); // +3 dny dovoz
+        Assert.Equal(new DateOnly(2026, 12, 2), est.Estimate(StockScenario.ProductionNeeded, ctx).Date);
+        Assert.Equal(new DateOnly(2026, 12, 5).AddDays(2), est.Estimate(StockScenario.MaterialNeeded, ctx).Date);
     }
 
     [Fact]

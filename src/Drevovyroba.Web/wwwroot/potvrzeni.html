@@ -9,7 +9,6 @@
 <footer></footer>
 <script src="js/app.js"></script>
 <script>
-  // UC-01 krok 6 / 3.6 / 3a.5: potvrzení s číslem objednávky
   renderHeader('orders').then(() => {
     const p = JSON.parse(sessionStorage.getItem('placed') || 'null');
     if (!p) { location.href = 'objednavky.html'; return; }

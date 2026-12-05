@@ -4,9 +4,6 @@ using Drevovyroba.Domain.Persistence;
 
 namespace Drevovyroba.Data.Sql.Mappers;
 
-/// <summary>
-/// Class Table Inheritance: společné sloupce v user_accounts, specifické v customers / employees (sdílené id).
-/// </summary>
 internal abstract class SqlUserMapperBase<T>(SqlUnitOfWork uow) : SqlMapperBase<T>(uow) where T : UserAccount
 {
     protected abstract string SubTable { get; }

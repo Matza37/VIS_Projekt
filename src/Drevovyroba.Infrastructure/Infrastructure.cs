@@ -2,7 +2,6 @@ using Drevovyroba.Domain.External;
 
 namespace Drevovyroba.Infrastructure;
 
-/// <summary>Systémový čas s možností nastavit simulovaný čas (posun) – menu Diagnostika.</summary>
 public sealed class SimulatedClock : IClock
 {
     private TimeSpan _offset = TimeSpan.Zero;
@@ -13,7 +12,6 @@ public sealed class SimulatedClock : IClock
     public void Reset() => _offset = TimeSpan.Zero;
 }
 
-/// <summary>Technický log do souboru logs/app-RRRRMMDD.log (bez omezení uchování).</summary>
 public sealed class AppLogger(string directory) : IAppLogger
 {
     private static readonly Lock _lock = new();

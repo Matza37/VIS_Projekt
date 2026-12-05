@@ -8,19 +8,14 @@ using Drevovyroba.Domain.Security;
 
 namespace Drevovyroba.Domain.Services;
 
-/// <summary>Fasáda UC-09, UC-16–19, UC-21 a UC-22 (plán jízd, řidiči, přepočet termínů).</summary>
 public sealed class LogisticsService(ServiceContext context) : ApplicationService(context)
 {
-    // ---------------- Vlastník ----------------
-
-    /// <summary>UC-09: vygenerování denního plánu jízd (rozvozy + vyzvednutí surovin).</summary>
     public OperationResult GeneratePlan(CurrentUser user, DateOnly date) => Run(nameof(GeneratePlan), uow =>
     {
         AuthorizationService.Require(user, Role.Owner);
         var drivers = uow.Employees.GetByRole(Role.Driver).Where(d => d.Active).OrderBy(d => d.Id).ToList();
         if (drivers.Count == 0) throw new DomainException("Není žádný aktivní řidič.");
 
-        // 1. Kandidáti: objednávky k závozu s termínem ≤ den plánu a potvrzené požadavky bez úkolu.
         var (orderIds, requestIds) = uow.Routes.GetScheduledReferences();
         var creators = new List<RouteTaskCreator>();
         creators.AddRange(uow.Orders.GetByStatus(OrderStatus.Prijato, OrderStatus.PripravenoKZavozu)
@@ -38,7 +33,6 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
         }
         if (routes.Count == 0) throw new DomainException("Všechny plány na tento den jsou dokončené.");
 
-        // 2. Střídavé rozdělení mezi řidiče do kapacity vozu, 5. úkoly vytváří Factory Method.
         var added = routes.ToDictionary(r => r, _ => new List<RouteTask>());
         var unassigned = new List<string>();
         var i = 0;
@@ -55,7 +49,6 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
             added[target].Add(c.AddTo(target));
         }
 
-        // 3.–4. Pořadí podle vzdálenosti a výpočet časů.
         foreach (var (route, tasks) in added.Where(a => a.Value.Count > 0)) RouteScheduler.AssignTimes(route, tasks);
         var summary = string.Join("; ", added.Where(a => a.Value.Count > 0).Select(a => $"{a.Key.Driver.DisplayName}: {a.Value.Count} úkolů"));
         return Result($"Plán jízd na {date:d.M.yyyy} vygenerován. {summary}", Complete(uow), unassigned);
@@ -67,9 +60,6 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
         return uow.Routes.GetByDate(date).OrderBy(r => r.Driver.Id).Select(r => r.ToDto()).ToList();
     });
 
-    // ---------------- Řidič ----------------
-
-    /// <summary>UC-16: dnešní plán jízd řidiče (vlastník zadá driverId).</summary>
     public RouteDto? GetDriverPlan(CurrentUser user, int? driverId = null) => Run(nameof(GetDriverPlan), uow =>
         FindRoute(uow, user, driverId)?.ToDto());
 
@@ -84,19 +74,17 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
     public RouteTaskDto GetTask(CurrentUser user, int taskId) => Run(nameof(GetTask), uow =>
         LoadTask<RouteTask>(uow, user, taskId).Task.ToDto());
 
-    /// <summary>UC-17: potvrzení naložení surovin (alt. 3.1–3.5: dodavatel nemá plné množství).</summary>
     public OperationResult ConfirmLoading(CurrentUser user, int taskId, IReadOnlyDictionary<int, decimal> loadedByMaterialId) => Run(nameof(ConfirmLoading), uow =>
     {
         var (route, task) = LoadTask<PickupTask>(uow, user, taskId);
         if (route.Status != RouteStatus.Probiha) throw new DomainException("Nejprve zahajte trasu.");
-        task.ConfirmLoaded(loadedByMaterialId);                             // krok 4–5 / 3.2–3.3
+        task.ConfirmLoaded(loadedByMaterialId);
 
         var warnings = new List<string>();
         var impacted = false;
         SupplyRequest? proposal = null;
         if (task.HasShortage())
         {
-            // 3.4: pokryje naložené množství + volný sklad suroviny pro čekající výrobu?
             var demand = Inventory.QueuedDemand(uow.ProductionTasks.GetOpen());
             var missing = new List<(RawMaterial, decimal)>();
             foreach (var line in task.Lines.Where(l => l.Shortage > 0))
@@ -111,7 +99,7 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
                     warnings.Add($"Nedostatek pro čekající výrobu: potřeba {Kg.Format(need)}, k dispozici po příjezdu {Kg.Format(available)}.");
                 }
             }
-            if (impacted)                                                    // 3.5
+            if (impacted)
             {
                 proposal = SupplyPlanner.Propose(uow, missing).FirstOrDefault();
                 warnings.Add("Vlastník dostal varování a vznikl návrh doobjednání chybějícího množství.");
@@ -122,7 +110,6 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
         return Result($"Naložení potvrzeno, úkol je „Na cestě“. Suroviny se naskladní po příjezdu (UC-22).", Complete(uow), warnings);
     });
 
-    /// <summary>UC-22: potvrzení příjezdu a naskladnění surovin.</summary>
     public OperationResult ConfirmArrival(CurrentUser user, int taskId) => Run(nameof(ConfirmArrival), uow =>
     {
         var (route, task) = LoadTask<PickupTask>(uow, user, taskId);
@@ -130,7 +117,6 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
         foreach (var line in task.Lines) line.RawMaterial.Receive(line.LoadedKg ?? 0);
         task.SupplyRequest.MarkStocked();
 
-        // Objednávky čekající na materiál, jejichž výroba je nyní pokrytá, přejdou do stavu „Ve výrobě“.
         var released = new List<Order>();
         var open = uow.ProductionTasks.GetOpen();
         var waiting = uow.Orders.GetByStatus(OrderStatus.CekaNaMaterial).OrderBy(o => o.Id).ToList();
@@ -154,7 +140,6 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
             released.Select(o => $"Objednávka {o.Number} už nečeká na materiál → Ve výrobě."));
     });
 
-    /// <summary>UC-18: potvrzení doručení objednávky.</summary>
     public OperationResult ConfirmDelivery(CurrentUser user, int taskId) => Run(nameof(ConfirmDelivery), uow =>
     {
         var (route, task) = LoadTask<DeliveryTask>(uow, user, taskId);
@@ -166,14 +151,13 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
         return Result($"Objednávka {task.Order.Number} doručena.", Complete(uow));
     });
 
-    /// <summary>UC-19: nahlášení zpoždění na trase (alt. 4.1–4.5: doručení dnes nelze → přesun na další pracovní den).</summary>
     public OperationResult ReportDelay(CurrentUser user, int minutes, int? driverId = null) => Run(nameof(ReportDelay), uow =>
     {
         var route = FindRoute(uow, user, driverId) ?? throw new DomainException("Na dnešek nemáte plán jízd.");
-        var result = route.ApplyDelay(minutes, WorkingHours.Delivery);      // krok 3–4
+        var result = route.ApplyDelay(minutes, WorkingHours.Delivery);
         var nextDay = WorkCalendar.NextWorkingDay(route.Date);
         var warnings = new List<string>();
-        if (result.HasOverflow)                                              // alt. 4.1–4.4
+        if (result.HasOverflow)
         {
             warnings.Add($"Doručení dnes není možné (konec rozvozu {WorkingHours.Delivery.End:HH:mm}). Přesunuto na {nextDay:d.M.yyyy}:");
             foreach (var t in result.Overflow)
@@ -184,15 +168,12 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
             }
         }
         route.TryComplete();
-        uow.AddEvent(new RouteDelayedEvent(user.Id, route, minutes, result, nextDay));  // krok 5 / 4.5 (Observer)
+        uow.AddEvent(new RouteDelayedEvent(user.Id, route, minutes, result, nextDay));
         var times = string.Join(", ", result.Shifted.Select(s => $"#{s.Task.Sequence} {s.OldTime:HH:mm}→{s.NewTime:HH:mm}"));
         return Result($"Zpoždění {minutes} min zapsáno. Nové časy: {(times.Length == 0 ? "–" : times)}. Dotčení zákazníci dostali zprávu.",
             Complete(uow), warnings);
     });
 
-    // ---------------- Čas (UC-21) ----------------
-
-    /// <summary>UC-21: přepočet termínů zpožděných / ohrožených objednávek.</summary>
     public OperationResult RecalculateDelayedOrders(CurrentUser user) => Run(nameof(RecalculateDelayedOrders), uow =>
     {
         AuthorizationService.Require(user, Role.Owner);
@@ -237,8 +218,6 @@ public sealed class LogisticsService(ServiceContext context) : ApplicationServic
         return Result(findings.Count == 0 ? "Přepočet termínů: žádná objednávka se neposouvá." : $"Přepočet termínů: {findings.Count} změn.",
             commit, findings);
     });
-
-    // ---------------- Pomocné ----------------
 
     private DailyRoute? FindRoute(IUnitOfWork uow, CurrentUser user, int? driverId)
     {
