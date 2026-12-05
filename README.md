@@ -8,6 +8,8 @@ Informační systém pro malou dřevovýrobu (brikety, pelety, polínka): příj
 
 Kód je v angličtině, komentáře, UI a dokumentace česky.
 
+Stručný návod ke spuštění/ukončení a přehled, kde a kdy se zapisují data: [navod.txt](navod.txt).
+
 ---
 
 ## 1. Co nainstalovat (Windows)

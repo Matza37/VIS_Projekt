@@ -1,0 +1,146 @@
+IS DŘEVOVÝROBA – NÁVOD KE SPUŠTĚNÍ A UKONČENÍ
+=============================================
+
+Všechny příkazy se zadávají v PowerShellu (nebo Windows Terminalu)
+v kořenové složce projektu, tj. ve složce, kde leží Drevovyroba.slnx.
+
+
+A) PRVNÍ SPUŠTĚNÍ (jen jednou)
+------------------------------
+1. Nainstalovat: .NET 10 SDK, Git, VS Code (+ rozšíření C# Dev Kit), Docker Desktop.
+2. Stáhnout projekt:
+      git clone https://github.com/Matza37/VIS_Projekt.git
+      cd VIS_Projekt
+   (dokud není PR sloučený do main:  git checkout claude/implementace-is)
+
+
+B) SPUŠTĚNÍ
+-----------
+1. Spustit Docker Desktop (počkat, až je "Engine running").
+
+2. Spustit databázi PostgreSQL:
+      docker compose -f db/docker-compose.yml up -d
+   Kontrola, že běží:
+      docker ps            (musí být vidět kontejner drevovyroba-db)
+
+3. Spustit webový e-shop (terminál č. 1):
+      dotnet run --project src/Drevovyroba.Web
+   Otevřít v prohlížeči:  http://localhost:5080
+
+4. Spustit konzoli pro zaměstnance (terminál č. 2, nejlépe Windows Terminal):
+      dotnet run --project src/Drevovyroba.Console
+
+   Přihlášení (heslo u všech: Heslo123!)
+      konzole:  vlastnik, operator1, operator2, ridic1, ridic2
+      e-shop:   novak@example.cz, svoboda@example.cz
+
+   Při prvním spuštění si aplikace sama vytvoří tabulky a nahraje demo data.
+
+Varianty:
+   Bez Dockeru, data v JSON souborech:
+      dotnet run --project src/Drevovyroba.Web -- --storage json
+      dotnet run --project src/Drevovyroba.Console -- --storage json
+   Obnovit demo data (smaže vše a nahraje znovu):
+      dotnet run --project src/Drevovyroba.Console -- --reset
+      (nebo v konzoli: vlastník -> Diagnostika -> X)
+   Pozor: web i konzole musí běžet nad STEJNÝM úložištěm (oba SQL, nebo oba JSON).
+
+
+C) UKONČENÍ
+-----------
+1. Konzole: v menu volba 0 (odhlásit), pak na přihlašovací obrazovce
+   jen stisknout Enter (prázdný login = konec aplikace), případně Ctrl+C.
+2. Web: v terminálu, kde běží, stisknout Ctrl+C.
+3. Databáze:
+      docker compose -f db/docker-compose.yml down
+   Data v databázi ZŮSTANOU zachována (Docker volume) a příště se použijí znovu.
+
+   Úplné smazání databáze včetně dat (příště se vytvoří znovu demo data):
+      docker compose -f db/docker-compose.yml down -v
+
+4. Docker Desktop lze pak zavřít.
+
+
+D) KDE JSOU DATA (pro obhajobu)
+-------------------------------
+1) PostgreSQL
+   - Běží v Docker kontejneru "drevovyroba-db", data leží v Docker volume
+     "drevovyroba-data" (ne v běžné složce na disku).
+   - Připojení: localhost:5432, databáze/uživatel/heslo = drevovyroba
+     (connection string je v appsettings.json).
+   - Prohlížení přímo v databázi:
+        docker exec -it drevovyroba-db psql -U drevovyroba
+        \dt                                   seznam tabulek
+        SELECT * FROM orders ORDER BY id DESC LIMIT 5;
+        SELECT * FROM audit_logs ORDER BY id DESC LIMIT 10;
+        \q                                    konec
+     Nebo grafický klient (DBeaver, pgAdmin, rozšíření PostgreSQL ve VS Code)
+     se stejnými přihlašovacími údaji.
+   - Struktura tabulek: db/schema.sql
+
+2) JSON
+   - Složka data/json v kořeni projektu, jeden soubor = jedna tabulka
+     (orders.json, order_items.json, production_tasks.json, ...).
+   - _sequences.json = čítače ID a čísel dokladů (OBJ-, PR-).
+   - .lock = zámek po dobu zápisu (aby web a konzole nepsaly současně).
+   - Při použití publish.ps1 je složka publish/data/json.
+
+3) Technický log
+   - logs/app-RRRRMMDD.log (chyby a důležité operace, např. vytvoření demo dat).
+
+
+E) KDY A KDE SE ZAPISUJE
+------------------------
+Princip (stejný pro obě úložiště):
+   UI (konzole / web) -> služba v Domain/Services (Service Layer)
+   -> změny jen v paměti přes Unit of Work -> na konci operace Commit()
+   -> teprve tehdy se zapíše do DB / do souborů. Jedna operace = jedna transakce.
+
+   Commit:  src/Drevovyroba.Domain/Services/ServiceBase.cs, metoda Complete()
+            (nejprve zpracuje události -> Observer přidá audit a notifikace,
+             pak uow.Commit(), pak odešle SMS/e-mail)
+   SQL:     src/Drevovyroba.Data.Sql/SqlUnitOfWork.cs, metoda Commit()
+            INSERT nových, UPDATE jen změněných sloupců (porovnání se snímkem
+            při načtení), DELETE; vše v jedné transakci.
+   JSON:    src/Drevovyroba.Data.Json/JsonUnitOfWork.cs, metoda Commit()
+            -> JsonFileStore.Save() přepíše jen změněné soubory
+            (zápis do dočasného souboru a přejmenování).
+
+Jak to ukázat na obhajobě:
+   - Konzole po každé akci vypíše žlutý blok "Změny v úložišti"
+     = přesně které řádky / tabulky se zapsaly.
+   - Vlastník -> Diagnostika -> 3 = poslední SQL příkazy (parametrizované).
+   - Vlastník -> Diagnostika -> 5 = audit log (kdo, kdy, co změnil).
+   - U JSON stačí otevřít soubor v data/json ve VS Code a sledovat,
+     jak se po akci změní.
+
+Přehled operací a tabulek, do kterých zapisují
+(+ vždy audit_logs; u důležitých událostí i notifications pro vlastníka;
+ u zpráv zákazníkovi communication_logs):
+
+   Registrace zákazníka (web)        user_accounts, customers
+   Úprava profilu (web)              user_accounts, customers
+   Neúspěšné přihlášení              audit_logs
+   Odeslání objednávky (web/telefon) orders, order_items, sequences,
+                                     production_tasks (když se musí vyrobit),
+                                     supply_requests (+ _items) (když chybí dřevo),
+                                     products / raw_materials (rezervace skladu)
+   Storno objednávky                 orders, rezervace ve skladu
+   Start výroby (operátor)           production_tasks, machines, orders (stav)
+   Dokončení výroby (operátor)       production_tasks, products (sklad),
+                                     raw_materials (spotřeba), orders (stav)
+   Porucha / oprava stroje           fault_logs, machines, production_tasks
+   Úprava skladu (vlastník)          raw_materials nebo products
+   Kontrola minimálních zásob        production_tasks, supply_requests
+   Potvrzení / zrušení závozu        supply_requests
+   Generování plánu tras             daily_routes, route_tasks, pickup_task_lines
+   Start trasy, nakládka, příjezd,
+   doručení, zpoždění (řidič)        daily_routes, route_tasks, orders,
+                                     raw_materials, supply_requests
+                                     (příjem dřeva od dodavatele)
+   Přečtení notifikace               notifications
+   Každý příkaz v konzoli            audit_logs (Command pattern)
+
+Čtení naopak nic nezapisuje (katalog, přehledy, detail objednávky).
+Pozn.: e-shop výpis "Změny v úložišti" nezobrazuje; po objednávce z webu
+je ji vidět v konzoli vlastníka (notifikace) a v tabulce orders / orders.json.
